@@ -178,3 +178,30 @@ tr.is-test td { background: var(--warn-bg); font-weight: 600; }
 .note h2 { font-size: 1.15rem; }
 .note ul { padding-left: 20px; }
 .note li { margin: 6px 0; }
+
+/* Skarbonka */
+.wallet-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 12px; width: 100%; margin: 4px 0 8px; padding: 10px 14px; border: 2px solid #fcd34d; border-radius: var(--radius); background: var(--warn-bg); text-align: left; }
+.wallet-coins { font-size: 1.4rem; font-weight: 800; grid-row: span 2; }
+.wallet-detail { color: var(--warn); font-size: 0.85rem; }
+.wallet-open { grid-row: span 2; grid-column: 3; color: var(--warn); font-weight: 700; }
+.reward-box { margin: 8px 0 16px; padding: 14px 16px; border-radius: var(--radius); background: var(--warn-bg); border: 2px solid #fcd34d; text-align: center; }
+.reward-gained { font-size: 1.4rem; font-weight: 800; color: var(--warn); }
+.reward-list { display: grid; gap: 10px; }
+.reward-card { display: grid; gap: 8px; padding: 14px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.reward-card.is-ready { border-color: var(--good); background: var(--good-bg); }
+.reward-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
+.reward-price { white-space: nowrap; }
+.redeem-area { display: grid; gap: 8px; }
+.redeem-message, .notice { color: var(--bad); font-weight: 600; }
+.notice { color: var(--good); padding: 10px 14px; border-radius: var(--radius); background: var(--good-bg); }
+.rules { display: grid; gap: 8px; }
+.history { display: grid; background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); font-size: 0.95rem; }
+.history li { display: grid; grid-template-columns: 4.5em 1fr auto; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.history li:last-child { border-bottom: 0; }
+.coins-plus { color: var(--good); font-weight: 700; }
+.coins-minus { color: var(--bad); font-weight: 700; }
+.reward-edit { display: grid; gap: 10px; margin-bottom: 10px; }
+.reward-edit li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.reward-edit .text-input { font-size: 1rem; min-height: 48px; text-align: left; }
+.price-input { text-align: right !important; width: 8em; }
+.reward-edit li > .text-input:first-child { grid-column: 1 \/ -1; }

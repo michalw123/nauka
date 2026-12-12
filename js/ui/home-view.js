@@ -26,11 +26,12 @@ function stageSwitch(stage, onStageChange) {
 /**
  * Ekran startowy jednego przedmiotu.
  * props: { subject, summary, mistakeCount, stage, onStageChange(stage),
- *          onPractice(topicId), onTest(), onParent(), onBack()?, onNotes()? }
+ *          onPractice(topicId), onTest(), onParent(), onBack()?, onNotes()?, topBar? }
+ * topBar: pasek skarbonki nad nagłówkiem.
  * onBack: powrót do listy przedmiotów; onNotes: otwiera ściągę – oba tylko, gdy podane.
  */
 export function showHome(root, props) {
-  const { subject, summary, mistakeCount, stage, onStageChange, onPractice, onTest, onParent, onBack, onNotes } = props;
+  const { subject, summary, mistakeCount, stage, onStageChange, onPractice, onTest, onParent, onBack, onNotes, topBar } = props;
   const mistakesButton = el('button', {
     class: 'button button-warn',
     text: `Powtórz moje błędy (${mistakeCount})`,
@@ -39,6 +40,7 @@ export function showHome(root, props) {
 
   show(root, [
     ...(onBack ? [el('button', { class: 'link', text: '← Przedmioty', onClick: onBack })] : []),
+    ...(topBar ? [topBar] : []),
     el('header', { class: 'hero' }, [
       el('h1', { text: `${subject.icon} ${subject.label}` }),
       el('p', { text: `${subject.description}. Poćwicz, a potem zrób test!` }),

@@ -71,7 +71,7 @@ li .t.hid{color:transparent;background:var(--line);border-radius:6px;user-select
 </style>
 <div class="wrap">
 <h1>Afryka – środowisko przyrodnicze</h1>
-<p class="sub">Mapa do nauki dla Oliwii · 25 punktów z zeszytu · numerki mieszają się przy każdym otwarciu</p>
+<p class="sub">Mapa do nauki dla Oliwii · 25 punktów z zeszytu · numerki mieszają się przy każdym otwarciu · <a href="../skarbonka/?kto=oliwia" id="walletLink">🪙 Skarbonka</a></p>
 <div class="grid">
  <div class="mapbox"><svg id="map" role="img" aria-label="Mapa konturowa Afryki z numerkami"></svg></div>
  <p class="hint">Mapę można przesuwać palcem.</p>
@@ -170,7 +170,7 @@ function answer(i){if(cur===undefined)return;const p=pins[i];
 $('skip').onclick=()=>{if(cur===undefined)return;if(!missed){bad++;missed=true;wrong.push(cur);$('sBad').textContent=bad}const p=pins[cur];p.classList.add('ok');setTimeout(()=>p.classList.remove('ok'),1200);$('fb').textContent='Tu jest – numer '+no(cur)+'. Dotknij go.';$('fb').className='fb bad'};
 $('restart').onclick=startQuiz;
 function grade(p){const r=p/25;return r>=1?'celujący (6)':r>=.9?'bardzo dobry (5)':r>=.75?'dobry (4)':r>=.5?'dostateczny (3)':r>=.3?'dopuszczający (2)':'niedostateczny (1)'}
-function finish(){$('qNo').textContent=25;
+function finish(){$('qNo').textContent=25;try{window.dispatchEvent(new CustomEvent('trener:koniec',{detail:{correct:mode==='time'?Math.max(0,25-bad):ok,total:25}}))}catch(e){}
  if(mode==='time'){stopClock();const total=performance.now()-t0+bad*PEN;$('clock').textContent=fmt(total);
   $('qName').textContent='Czas: '+fmt(total);const b=getBestT();const rec=b===null||total<b;if(rec){try{localStorage.setItem(timeKey,Math.round(total))}catch(e){}}showBest();
   $('fb').textContent=`Błędy: ${bad} (+${bad*5} s kary)`+(rec?' · nowy rekord!':'');$('fb').className=bad<=3?'fb ok':'fb bad';
@@ -191,5 +191,27 @@ svg.addEventListener('click',e=>{const g=e.target.closest('.pin');if(g)tap(+g.da
 svg.addEventListener('keydown',e=>{const g=e.target.closest('.pin');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tap(+g.dataset.i)}});
 renderNums(false);
 }
+</script>
+<script type="module">
+import { loadRewards, recordRound } from '../js/logic/rewards-store.js';
+import { walletOf } from '../js/logic/rewards.js';
+const link = document.getElementById('walletLink');
+const refresh = () => { try { link.textContent = '🪙 Skarbonka: ' + walletOf(loadRewards(localStorage, 'oliwia')).balance; } catch (e) {} };
+refresh();
+window.addEventListener('trener:koniec', (event) => {
+  try {
+    const { correct, total } = event.detail;
+    const { gained, wallet } = recordRound(localStorage, 'oliwia', { kind: 'test', correct, total, label: 'Mapa Afryki' });
+    const text = gained > 0 ? `+${gained} monet! 🎉 W skarbonce: ${wallet.balance}`
+      : wallet.isLearningDay ? `W skarbonce: 🪙 ${wallet.balance}` : `Jeszcze ${wallet.missingToday} dobrych odpowiedzi do dzisiejszych monet`;
+    const toast = document.createElement('a');
+    toast.href = '../skarbonka/?kto=oliwia';
+    toast.textContent = text;
+    toast.style.cssText = 'position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:50;background:#fef3c7;color:#92400e;border:2px solid #fcd34d;border-radius:12px;padding:10px 16px;font-weight:800;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.2);max-width:92vw;text-align:center';
+    document.body.append(toast);
+    setTimeout(() => toast.remove(), 6000);
+    refresh();
+  } catch (e) {}
+});
 </script>
 </body></html>

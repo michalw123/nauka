@@ -7,6 +7,7 @@ import {
   filterByStage,
   pickMistakes,
 } from './logic/build-session.js';
+import { recordRound } from './logic/rewards-store.js';
 import { loadSessions, saveSession } from './logic/session-store.js';
 import { sessionsOfSubject, summarizeSessions } from './logic/stats.js';
 import { showHome } from './ui/home-view.js';
@@ -14,6 +15,7 @@ import { showNotes } from './ui/notes-view.js';
 import { showParent } from './ui/parent-view.js';
 import { showQuiz } from './ui/quiz-view.js';
 import { showResult } from './ui/result-view.js';
+import { openRewards, roundRewardBox, walletBar } from './ui/rewards-view.js';
 import { showSubjects } from './ui/subject-view.js';
 
 const MILLISECONDS_IN_SECOND = 1000;
@@ -21,7 +23,26 @@ const MILLISECONDS_IN_SECOND = 1000;
 let root;
 let storage;
 let subjects;
+let child = null;
 let currentStage = STAGE_PICK;
+
+/** Pasek skarbonki (tylko gdy aplikacja wie, czyja jest). */
+function topBar(onBack) {
+  return child ? walletBar(storage, child, () => openRewards(root, storage, child, onBack)) : null;
+}
+
+/** Zapisuje ukończoną rundę w skarbonce; zwraca ramkę z monetami albo null. */
+function rewardRound(subject, session) {
+  if (!child) return null;
+  const correct = session.answers.filter((answer) => answer.isCorrect).length;
+  const isFullTest = session.answers.length >= session.plannedCount;
+  const kind = session.mode === 'test' && isFullTest ? 'test' : 'practice';
+  try {
+    return roundRewardBox(recordRound(storage, child, { kind, correct, total: session.answers.length, label: subject.label }));
+  } catch {
+    return null;
+  }
+}
 
 function loadSubjectSessions(subject) {
   return sessionsOfSubject(loadSessions(storage), subject.id);
@@ -60,6 +81,7 @@ function startSession(subject, mode, topic) {
   const handleFinish = () => showResult(root, {
     session,
     questionsById,
+    extra: rewardRound(subject, session),
     onAgain: () => startSession(subject, mode, topic),
     onHome: () => goHome(subject),
   });
@@ -100,21 +122,24 @@ function goHome(subject) {
     onPractice: (topic) => startSession(subject, 'practice', topic),
     onTest: () => startSession(subject, 'test', 'all'),
     onParent: () => goParent(subject),
+    topBar: topBar(() => goHome(subject)),
     ...(subjects.length > 1 ? { onBack: goSubjects } : {}),
     ...(subject.notes ? { onNotes: () => showNotes(root, { notes: subject.notes, onHome: () => goHome(subject) }) } : {}),
   });
 }
 
 function goSubjects() {
-  showSubjects(root, { subjects, onPick: goHome });
+  showSubjects(root, { subjects, onPick: goHome, topBar: topBar(goSubjects) });
 }
 
 /**
  * Uruchamia aplikację. Przy jednym przedmiocie pomija ekran wyboru przedmiotu.
  * Przedmiot może mieć notes (ściągę) – wtedy na ekranie startowym pojawia się do niej przycisk.
+ * appChild ('natan' / 'oliwia'): czyja to aplikacja – wtedy działa skarbonka z monetami.
  */
-export function startApp(appRoot, appStorage, appSubjects) {
+export function startApp(appRoot, appStorage, appSubjects, appChild = null) {
   root = appRoot;
+  child = appChild;
   storage = appStorage;
   subjects = appSubjects;
   if (subjects.length > 1) goSubjects();

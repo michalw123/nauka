@@ -21,10 +21,10 @@ function mistakeItem(answer, question) {
 
 /**
  * Podsumowanie rundy.
- * props: { session, questionsById, onAgain(), onHome() }
+ * props: { session, questionsById, onAgain(), onHome(), extra? } – extra: np. ramka z monetami
  */
 export function showResult(root, props) {
-  const { session, questionsById, onAgain, onHome } = props;
+  const { session, questionsById, onAgain, onHome, extra } = props;
   const score = scoreSession(session);
   const wrong = session.answers.filter((answer) => !answer.isCorrect);
   const mistakes = el('section', {}, [
@@ -39,6 +39,7 @@ export function showResult(root, props) {
       el('p', { text: messageFor(score.percent) }),
       el('p', { class: 'muted', text: `Czas: ${formatDuration(session.durationSeconds)}` }),
     ]),
+    ...(extra ? [extra] : []),
     ...(wrong.length > 0 ? [mistakes] : []),
     el('section', { class: 'stack' }, [
       el('button', { class: 'button button-primary', text: 'Jeszcze raz', onClick: onAgain }),
