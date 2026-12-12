@@ -201,7 +201,7 @@ tr.is-test td { background: var(--warn-bg); font-weight: 600; }
 .coins-plus { color: var(--good); font-weight: 700; }
 .coins-minus { color: var(--bad); font-weight: 700; }
 .reward-edit { display: grid; gap: 10px; margin-bottom: 10px; }
-.reward-edit li { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.reward-edit li { display: grid; grid-template-columns: 8em auto 1fr; gap: 8px; align-items: center; }
 .reward-edit .text-input { font-size: 1rem; min-height: 48px; text-align: left; }
 .price-input { text-align: right !important; width: 8em; }
-.reward-edit li > .text-input:first-child { grid-column: 1 \/ -1; }
+.reward-edit li > .text-input:first-child { grid-column: 1 / -1; }

@@ -195,9 +195,12 @@ renderNums(false);
 <script type="module">
 import { loadRewards, recordRound } from '../js/logic/rewards-store.js';
 import { walletOf } from '../js/logic/rewards.js';
+import { CHANGE_EVENT, syncChild } from '../js/logic/rewards-sync.js';
 const link = document.getElementById('walletLink');
 const refresh = () => { try { link.textContent = '🪙 Skarbonka: ' + walletOf(loadRewards(localStorage, 'oliwia')).balance; } catch (e) {} };
 refresh();
+window.addEventListener(CHANGE_EVENT, refresh);
+syncChild(localStorage, 'oliwia');
 window.addEventListener('trener:koniec', (event) => {
   try {
     const { correct, total } = event.detail;
@@ -211,6 +214,7 @@ window.addEventListener('trener:koniec', (event) => {
     document.body.append(toast);
     setTimeout(() => toast.remove(), 6000);
     refresh();
+    syncChild(localStorage, 'oliwia');
   } catch (e) {}
 });
 </script>

@@ -1,5 +1,6 @@
 import { CHILDREN, RULES, addBonus, historyOf, redeem, walletOf } from '../logic/rewards.js';
 import { loadRewards, saveRewards } from '../logic/rewards-store.js';
+import { CHANGE_EVENT, DEFAULT_REPO, loadSyncConfig, loadSyncStatus, saveSyncConfig, syncChild } from '../logic/rewards-sync.js';
 import { el, show } from './dom.js';
 
 const MAX_HISTORY = 40;
@@ -19,14 +20,32 @@ function todayText(wallet) {
   return `dziś jeszcze ${wallet.missingToday} dobrych odp.`;
 }
 
-/** Pasek skarbonki na ekranach startowych. */
+const TIME_FORMAT = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+/** Krótka informacja, czy monety są zapisane w GitHubie. */
+function syncText(storage, child) {
+  if (!loadSyncConfig(storage)?.token) return '⚠️ Monety tylko na tym telefonie – rodzic może włączyć zapis w GitHub';
+  const status = loadSyncStatus(storage, child);
+  if (!status) return '☁️ Łączę z GitHubem…';
+  const when = status.at ? TIME_FORMAT.format(new Date(status.at)) : 'jeszcze nigdy';
+  return status.ok ? `☁️ Zapisane w GitHub (${when})` : `⚠️ ${status.error} Ostatni zapis: ${when}`;
+}
+
+/** Pasek skarbonki na ekranach startowych; sam się odświeża po synchronizacji. */
 export function walletBar(storage, child, onOpen) {
-  const wallet = walletOf(loadRewards(storage, child));
-  return el('button', { class: 'wallet-bar', onClick: onOpen }, [
-    el('span', { class: 'wallet-coins', text: `🪙 ${wallet.balance}` }),
-    el('span', { class: 'wallet-detail', text: `${todayText(wallet)} · tydzień ${wallet.weekDays}/${wallet.weekGoal} dni` }),
-    el('span', { class: 'wallet-open', text: 'Nagrody ›' }),
-  ]);
+  const bar = el('button', { class: 'wallet-bar', onClick: onOpen });
+  const render = () => {
+    const wallet = walletOf(loadRewards(storage, child));
+    bar.replaceChildren(
+      el('span', { class: 'wallet-coins', text: `🪙 ${wallet.balance}` }),
+      el('span', { class: 'wallet-detail', text: `${todayText(wallet)} · tydzień ${wallet.weekDays}/${wallet.weekGoal} dni` }),
+      el('span', { class: 'wallet-open', text: 'Nagrody ›' }),
+    );
+  };
+  const onChange = () => (bar.isConnected ? render() : window.removeEventListener(CHANGE_EVENT, onChange));
+  window.addEventListener(CHANGE_EVENT, onChange);
+  render();
+  return bar;
 }
 
 /** Ramka z monetami na ekranie wyniku rundy. */
@@ -103,11 +122,20 @@ function rewardCard(reward, balance, onRedeem) {
  */
 export function openRewards(root, storage, child, onBack) {
   const name = CHILDREN[child]?.name ?? '';
+  let screen = 'kid';
+  let kidNotice;
   const load = () => loadRewards(storage, child);
-  const save = (state) => saveRewards(storage, child, state);
+  const sync = () => syncChild(storage, child).then(() => {
+    // Odśwież ekran dziecka, ale nie w trakcie wpisywania PIN-u.
+    if (screen === 'kid' && !root.querySelector('.pin-input')) showKid(kidNotice);
+  });
+  const save = (state) => { saveRewards(storage, child, state); sync(); };
+  const saveSettings = (changes) => save({ ...load(), ...changes, settingsAt: new Date().toISOString() });
   const back = () => (onBack ? [el('button', { class: 'link', text: '← Wróć', onClick: onBack })] : []);
 
   function showKid(notice) {
+    screen = 'kid';
+    kidNotice = notice;
     const state = load();
     const wallet = walletOf(state);
     const handleRedeem = (rewardId, pin) => {
@@ -137,11 +165,13 @@ export function openRewards(root, storage, child, onBack) {
       rulesList(),
       el('h2', { text: 'Historia' }),
       historyList(state),
+      el('p', { class: 'muted sync-line', text: syncText(storage, child) }),
       el('footer', {}, [el('button', { class: 'link', text: 'Dla rodzica (PIN)', onClick: askParentPin })]),
     ]);
   }
 
   function askParentPin() {
+    screen = 'pin';
     const state = load();
     const input = pinInput(state.pin ? 'PIN' : 'Nowy PIN (min. 4 cyfry)');
     const message = el('p', { class: 'redeem-message' });
@@ -149,7 +179,7 @@ export function openRewards(root, storage, child, onBack) {
       const value = input.value.trim();
       if (!state.pin) {
         if (!/^\d{4,}$/.test(value)) { message.textContent = 'PIN to co najmniej 4 cyfry.'; return; }
-        save({ ...load(), pin: value });
+        saveSettings({ pin: value });
         showParent('PIN ustawiony. Nie pokazuj go dzieciom 🙂');
         return;
       }
@@ -167,6 +197,7 @@ export function openRewards(root, storage, child, onBack) {
   }
 
   function showParent(notice) {
+    screen = 'parent';
     const state = load();
     const wallet = walletOf(state);
 
@@ -188,16 +219,16 @@ export function openRewards(root, storage, child, onBack) {
       const rewards = rewardRows
         .map(({ reward, nameInput, priceInput }) => ({ ...reward, name: nameInput.value.trim(), price: Number.parseInt(priceInput.value, 10) }))
         .filter((reward) => reward.name && reward.price > 0);
-      save({ ...load(), rewards });
+      saveSettings({ rewards });
       showParent('Nagrody zapisane.');
     };
     const removeReward = (id) => {
-      save({ ...load(), rewards: load().rewards.filter((reward) => reward.id !== id) });
+      saveSettings({ rewards: load().rewards.filter((reward) => reward.id !== id) });
       showParent('Nagroda usunięta.');
     };
     const addReward = () => {
       const rewards = [...load().rewards, { id: `r${Date.now()}`, name: '🎁 Nowa nagroda', price: 100 }];
-      save({ ...load(), rewards });
+      saveSettings({ rewards });
       showParent('Dodano nagrodę – zmień nazwę i cenę, potem „Zapisz nagrody”.');
     };
 
@@ -205,8 +236,22 @@ export function openRewards(root, storage, child, onBack) {
     const changePin = () => {
       const value = newPin.value.trim();
       if (!/^\d{4,}$/.test(value)) return;
-      save({ ...load(), pin: value });
+      saveSettings({ pin: value });
       showParent('PIN zmieniony.');
+    };
+
+    const config = loadSyncConfig(storage);
+    const repoInput = el('input', { class: 'text-input', type: 'text', value: config?.repo ?? DEFAULT_REPO, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    const tokenInput = el('input', { class: 'text-input', type: 'password', autocomplete: 'off', placeholder: config?.token ? 'Token zapisany (wpisz nowy, by zmienić)' : 'Token GitHub (github_pat_…)' });
+    const syncMessage = el('p', { class: 'muted', text: syncText(storage, child) });
+    const connect = async () => {
+      const token = tokenInput.value.trim() || config?.token;
+      const repo = repoInput.value.trim();
+      if (!token || !/^[\w.-]+\/[\w.-]+$/.test(repo)) { syncMessage.textContent = 'Wpisz repozytorium (np. michalw123/skarbonka-dane) i token.'; return; }
+      saveSyncConfig(storage, { repo, token });
+      syncMessage.textContent = 'Łączę…';
+      const result = await syncChild(storage, child);
+      if (screen === 'parent') showParent(result.ok ? '☁️ Połączone – monety są zapisane w GitHubie.' : undefined);
     };
 
     show(root, [
@@ -230,6 +275,15 @@ export function openRewards(root, storage, child, onBack) {
         el('button', { class: 'button', text: '+ Dodaj nagrodę', onClick: addReward }),
       ]),
 
+      el('h2', { text: 'Zapis w GitHub' }),
+      el('p', { class: 'muted', text: 'Monety zapisują się w prywatnym repozytorium. Na nowym telefonie wystarczy wpisać tu token, a wszystko wróci.' }),
+      el('section', { class: 'stack' }, [
+        repoInput,
+        tokenInput,
+        el('button', { class: 'button button-primary', text: config?.token ? 'Zapisz teraz' : 'Połącz z GitHub', onClick: connect }),
+        syncMessage,
+      ]),
+
       el('h2', { text: 'Zmień PIN' }),
       el('section', { class: 'stack' }, [newPin, el('button', { class: 'button', text: 'Zmień PIN', onClick: changePin })]),
 
@@ -241,4 +295,5 @@ export function openRewards(root, storage, child, onBack) {
   }
 
   showKid();
+  sync();
 }

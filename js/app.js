@@ -8,6 +8,7 @@ import {
   pickMistakes,
 } from './logic/build-session.js';
 import { recordRound } from './logic/rewards-store.js';
+import { syncChild } from './logic/rewards-sync.js';
 import { loadSessions, saveSession } from './logic/session-store.js';
 import { sessionsOfSubject, summarizeSessions } from './logic/stats.js';
 import { showHome } from './ui/home-view.js';
@@ -38,7 +39,9 @@ function rewardRound(subject, session) {
   const isFullTest = session.answers.length >= session.plannedCount;
   const kind = session.mode === 'test' && isFullTest ? 'test' : 'practice';
   try {
-    return roundRewardBox(recordRound(storage, child, { kind, correct, total: session.answers.length, label: subject.label }));
+    const result = recordRound(storage, child, { kind, correct, total: session.answers.length, label: subject.label });
+    syncChild(storage, child);
+    return roundRewardBox(result);
   } catch {
     return null;
   }
@@ -144,4 +147,5 @@ export function startApp(appRoot, appStorage, appSubjects, appChild = null) {
   subjects = appSubjects;
   if (subjects.length > 1) goSubjects();
   else goHome(subjects[0]);
+  if (child) syncChild(storage, child);
 }
