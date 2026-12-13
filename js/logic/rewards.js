@@ -27,8 +27,8 @@ const COMMON_REWARDS = [
 ];
 
 const DEFAULT_REWARDS = {
-  natan: [...COMMON_REWARDS, { id: 'fortnite', name: '🎮 Karnet Fortnite (ok. 50 zł)', price: 500 }],
-  oliwia: [...COMMON_REWARDS, { id: 'cosmetics', name: '💄 Kosmetyki (do ok. 50 zł)', price: 500 }],
+  natan: [...COMMON_REWARDS, { id: 'fortnite', name: '🎮 Karnet Fortnite', price: 500 }],
+  oliwia: [...COMMON_REWARDS, { id: 'cosmetics', name: '💄 Kosmetyki', price: 500 }],
 };
 
 export function emptyState(child) {

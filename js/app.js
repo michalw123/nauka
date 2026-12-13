@@ -126,7 +126,6 @@ function goHome(subject) {
     onPractice: (topic) => startSession(subject, 'practice', topic),
     onTest: () => startSession(subject, 'test', 'all'),
     onParent: () => goParent(subject),
-    topBar: topBar(() => goHome(subject)),
     ...(subjects.length > 1 ? { onBack: goSubjects } : hubUrl ? { onBack: () => { window.location.href = hubUrl; } } : {}),
     ...(subject.notes ? { onNotes: () => showNotes(root, { notes: subject.notes, onHome: () => goHome(subject) }) } : {}),
   });

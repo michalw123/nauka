@@ -1,5 +1,7 @@
 import { addActivity, emptyState, walletOf } from './rewards.js';
 
+const PRICE_NOTE = /\s*\((do )?ok\. \d+ zł\)$/;
+
 function keyOf(child) {
   return `skarbonka-${child}`;
 }
@@ -7,7 +9,9 @@ function keyOf(child) {
 /** Wczytuje skarbonkę dziecka; uzupełnia brakujące pola domyślnymi. */
 export function loadRewards(storage, child) {
   const saved = JSON.parse(storage.getItem(keyOf(child)) ?? 'null');
-  return { ...emptyState(child), ...(saved ?? {}) };
+  const state = { ...emptyState(child), ...(saved ?? {}) };
+  // Starsze zapisy miały w nazwach nagród kwoty w złotych – nie pokazujemy ich.
+  return { ...state, rewards: state.rewards.map((reward) => ({ ...reward, name: reward.name.replace(PRICE_NOTE, '') })) };
 }
 
 export function saveRewards(storage, child, state) {

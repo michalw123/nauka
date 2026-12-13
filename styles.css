@@ -213,3 +213,6 @@ a.topic-card { text-decoration: none; color: inherit; }
 .fold summary { font-weight: 700; cursor: pointer; }
 .fold[open] summary { margin-bottom: 10px; }
 .link-input { font-size: 0.8rem !important; text-align: left !important; }
+.test-day { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-weight: 800; font-size: 0.9rem; }
+.past-tests { margin-top: 20px; }
+.past-tests .stack { margin-top: 4px; }
