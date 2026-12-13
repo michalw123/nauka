@@ -1,3 +1,4 @@
+import { refreshLibrusFile } from '../logic/librus-sync.js';
 import { CHILDREN, RULES, addBonus, approveRequest, pendingOf, rejectRequest, summarizeDays } from '../logic/rewards.js';
 import { loadRewards, loadWallet, saveRewards } from '../logic/rewards-store.js';
 import { DEFAULT_REPO, ROLE_CHILD, ROLE_PARENT, childLink, loadSyncConfig, saveSyncConfig, syncChild } from '../logic/rewards-sync.js';
@@ -28,7 +29,9 @@ function statsTable(state) {
 export function openFamilyPanel(root, storage, pagesUrl) {
   let notice;
 
-  const syncAll = () => Promise.all(CHILD_IDS.map((child) => syncChild(storage, child)));
+  // Razem ze skarbonkami pobiera kalendarz z Librusa (daty sprawdzianów w skarbonkach dzieci).
+  const syncAll = () => Promise.all([Promise.all(CHILD_IDS.map((child) => syncChild(storage, child))), refreshLibrusFile(storage)])
+    .then(([results]) => results);
 
   function showSetup(message) {
     const tokenInput = el('input', { class: 'text-input', type: 'password', autocomplete: 'off', placeholder: 'Token GitHub (github_pat_…)' });

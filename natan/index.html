@@ -10,20 +10,10 @@
   <body>
     <main id="app"></main>
     <script type="module">
-      import { showSubjects } from '../js/ui/subject-view.js';
-      import { walletBar } from '../js/ui/rewards-view.js';
-      import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
       import { SUBJECTS } from '../js/data/natan/subjects.js';
-      import { withCalendar } from '../js/data/calendar.js';
-      if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
-      const subjects = withCalendar('natan', SUBJECTS);
-      showSubjects(document.getElementById('app'), {
-        title: 'Natan – nauka',
-        subjects,
-        onPick: (subject) => { window.location.href = `${subject.page}/`; },
-        topBar: walletBar(window.localStorage, 'natan', () => { window.location.href = '../skarbonka/?kto=natan'; }),
-      });
-      syncChild(window.localStorage, 'natan');
+      import { openChildHub } from '../js/ui/child-hub.js';
+
+      openChildHub(document.getElementById('app'), window.localStorage, { child: 'natan', title: 'Natan – nauka', subjects: SUBJECTS });
     </script>
   </body>
 </html>

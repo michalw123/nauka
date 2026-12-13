@@ -129,7 +129,7 @@ export function openRewards(root, storage, child, onBack) {
     const pendingIds = new Set(pendingOf(state).map((request) => request.rewardId));
     const handleRequest = (reward) => {
       try {
-        saveRewards(storage, child, requestReward(loadRewards(storage, child), reward.id, new Date(), calendarOf(child)));
+        saveRewards(storage, child, requestReward(loadRewards(storage, child), reward.id, new Date(), calendarOf(child, storage)));
         notice = `Prośba o „${reward.name}” poszła do taty!`;
       } catch (error) {
         notice = error.message;

@@ -214,5 +214,9 @@ a.topic-card { text-decoration: none; color: inherit; }
 .fold[open] summary { margin-bottom: 10px; }
 .link-input { font-size: 0.8rem !important; text-align: left !important; }
 .test-day { align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-weight: 800; font-size: 0.9rem; }
+.notice-card { border-style: dashed; }
+.notice-card:hover { border-color: var(--line); }
+.notice-status { font-weight: 700; color: var(--primary-dark); }
+.notice-card .notice-status { color: var(--warn); }
 .past-tests { margin-top: 20px; }
 .past-tests .stack { margin-top: 4px; }

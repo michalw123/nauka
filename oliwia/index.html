@@ -10,25 +10,15 @@
   <body>
     <main id="app"></main>
     <script type="module">
-      import { showSubjects } from '../js/ui/subject-view.js';
-      import { walletBar } from '../js/ui/rewards-view.js';
-      import { withCalendar } from '../js/data/calendar.js';
-      import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
+      import { openChildHub } from '../js/ui/child-hub.js';
 
-      if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
-      const subjects = withCalendar('oliwia', [
+      const subjects = [
         { id: 'chem-hydrocarbons', icon: '🛢️', label: 'Chemia – naturalne źródła węglowodorów', description: 'Związki organiczne, paliwa kopalne, destylacja ropy naftowej i obieg węgla' },
         { id: 'percent', icon: '💯', label: 'Matematyka – procenty', description: 'Powtórzenie do egzaminu: procent z liczby, podwyżki, obniżki, zadania' },
         { id: 'angles', icon: '📐', label: 'Matematyka – kąty', description: 'Własności kątów, trójkąty, czworokąty i zadania z literami' },
         { id: 'africa', icon: '🌍', label: 'Geografia – mapa Afryki', description: '25 punktów na mapie: nauka i test' },
-      ]);
-      showSubjects(document.getElementById('app'), {
-        title: 'Oliwia – nauka',
-        subjects,
-        onPick: (subject) => { window.location.href = `${subject.page}/`; },
-        topBar: walletBar(window.localStorage, 'oliwia', () => { window.location.href = '../skarbonka/?kto=oliwia'; }),
-      });
-      syncChild(window.localStorage, 'oliwia');
+      ];
+      openChildHub(document.getElementById('app'), window.localStorage, { child: 'oliwia', title: 'Oliwia – nauka', subjects });
     </script>
   </body>
 </html>
