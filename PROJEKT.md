@@ -45,7 +45,7 @@ js/ui/                     widoki (DOM budowany funkcją el() z js/ui/dom.js)
 Najważniejsze moduły:
 
 - `js/data/natan/subjects.js` – przedmioty Natana (`SUBJECTS`): `{ id, label, icon, description, topics, questions }`.
-- `js/data/calendar.js` – **kalendarz sprawdzianów** obojga dzieci: `{ id, page, label, testDate? }`. Tu dopisuje się nowe sprawdziany. Przedmiot bez `testDate` jest „już za nami”.
+- `js/data/calendar.js` – **kalendarz sprawdzianów** obojga dzieci: `{ id, page, label, testDate?, librus? }`. Tu dopisuje się nowe sprawdziany. Przedmiot bez `testDate` jest „już za nami”. Daty z Librusa nadpisują `testDate` (sekcja „Kalendarz z Librusa”).
 - `js/logic/rewards.js` – zasady monet (`RULES`) i cała logika skarbonki.
 - `js/logic/rewards-store.js` – zapis/odczyt skarbonki w `localStorage` (`skarbonka-<dziecko>`), `recordRound`.
 - `js/logic/rewards-sync.js` – synchronizacja z GitHubem (`nauka-dane`).
@@ -71,7 +71,7 @@ Pomocnicy: `makeTopic` (`nature-builders.js`: `pick`, `write`, `classify`) dla p
 
 1. Plik `js/data/<dziecko>/<nazwa>-questions.js` z tematami i pytaniami.
 2. Natan: dopisać przedmiot do `SUBJECTS` w `subjects.js` i stworzyć `natan/<slug>/index.html` (kopia istniejącej podstrony ze zmienionym `id`). Oliwia: wyeksportować obiekt przedmiotu, stworzyć `oliwia/<slug>/index.html` i dopisać kartę w `oliwia/index.html`.
-3. Dopisać wpis w `js/data/calendar.js` z `page` i `testDate`.
+3. Dopisać wpis w `js/data/calendar.js` z `page`, `testDate` i `librus: { subject, keywords }` (przedmiot jak w Librusie, słowa z zakresu).
 4. `npm test`.
 
 ## Skarbonka – zasady (RULES w rewards.js)
@@ -115,22 +115,24 @@ Uruchomienie (jednorazowo, **jeszcze niezrobione**):
 
 Znane ograniczenia: token leży w przeglądarce dziecka; blokada strony rodzica na telefonie dziecka to tylko rola w `localStorage`, nie hasło. Sprawdzone na udawanym GitHubie w testach i w przeglądarce, **nie na prawdziwym repozytorium**.
 
-## Dane wejściowe: Discord i Librus
+## Kalendarz z Librusa (`kalendarz.json`)
 
-Bot „Librus” wrzuca w soboty o 12:00 na osobne kanały dzieci (`#natan-szkoła` i kanał Oliwii) wpis „Nadchodzący tydzień” w stałym formacie:
+Ustalone z Hermesem 13.12.2026. Discord odpada jako źródło danych.
 
-```
-• Czwartek (17.12) – Sprawdzian – Matematyka (4. lekcja)
-> zakres…
-```
+- Skrypt Librusa na PC Michała (Hermes, `E:\program\librus`, poza tym repo) codziennie ok. 16:05 nadpisuje `nauka-dane/kalendarz.json`: sprawdziany i terminy obojga dzieci od dziś do +28 dni. Format: `E:\OBSY_MW\Projekty\Nauka\Kontrakt kalendarz.json.md`.
+- **Apka ten plik tylko czyta** (`js/logic/librus-sync.js`, tym samym tokenem co skarbonka) i trzyma ostatnią wersję w `localStorage` pod `nauka-kalendarz` (`librus-store.js`). Bez pliku, tokenu albo internetu działa na samym `calendar.js`. `version` > 1 → plik ignorowany.
+- Dopasowanie (`librus-calendar.js`): przedmiot w `calendar.js` ma `librus: { subject, keywords }`; wpis pasuje, gdy przedmiot jest ten sam (bez wielkości liter i polskich znaków), a w `scope` jest jedno ze słów. Data z Librusa ma pierwszeństwo przed `testDate`.
+- Do monet liczą się tylko dopasowane `sprawdzian` i `test`. Kartkówka itp. do przedmiotu z apki → karta „Poćwicz w teście”; wpis bez testu w apce → „Brak testu – poproś tatę” (nie dzieli puli); `praca` → „Termin”, bez monet.
+- Pobieranie odpala się na stronie głównej dziecka (`js/ui/child-hub.js`) i na stronie rodzica.
+- Fixture do testów: `tests/fixtures/kalendarz.json`.
 
 ## Do zrobienia
 
 1. Rozesłać dzieciom nowe linki (`…/nauka/natan/`, `…/nauka/oliwia/`).
 2. Token + połączenie telefonów (kroki wyżej), sprawdzić zapis na prawdziwym `nauka-dane`.
-3. Automat: GitHub Action (cron w sobotę po 12:00) pobiera wpisy bota z Discorda (token bota w sekretach repozytorium) i zapisuje je do `nauka-dane`. Otwarte pytanie: czy bot Librus jest własny (jest token), czy trzeba dodać drugiego bota tylko do odczytu.
-4. Sobotni mail do rodzica: sprawdziany na przyszły tydzień, do których test już jest, a do których trzeba zebrać materiały (zdjęcia podręcznika/zeszytu).
-5. Kalendarz uzupełniany automatycznie z punktu 3 (teraz ręcznie w `calendar.js`).
+3. Kalendarz z Librusa: odczyt w apce jest; czeka na pierwszy prawdziwy `kalendarz.json` (Michał doda token dla skryptu Hermesa). Sprawdzić dopasowanie na prawdziwych wpisach.
+4. Sobotnie info dla rodzica (do których sprawdzianów jest test, do których trzeba zebrać materiały) – robi skrypt Hermesa na Telegramie, nie ta apka.
+5. Nowy sprawdzian bez testu: Librus pokaże go dzieciom jako „brak testu”, test i wpis w `calendar.js` (z `librus`) dalej dodajemy ręcznie.
 6. Chemia Oliwii (wtorek 15.12) – test jest (`oliwia/chemia-weglowodory/`, wsad od Hermesa z podręcznika, rozdz. 17); do korekty po karcie pracy.
 7. Narnia powstała z samej książki, procenty z typowych zadań egzaminacyjnych – do korekty po materiałach od nauczycieli.
 
