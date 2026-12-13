@@ -1,4 +1,4 @@
-import { CHILDREN, RULES, historyOf, pendingOf, requestReward } from '../logic/rewards.js';
+import { CHILDREN, GENERAL_POOL, RULES, dayKey, historyOf, pendingOf, requestReward, weekKey } from '../logic/rewards.js';
 import { calendarOf, loadRewards, loadWallet, saveRewards } from '../logic/rewards-store.js';
 import { testDayLabel } from '../logic/upcoming.js';
 import { CHANGE_EVENT, loadSyncConfig, loadSyncStatus, syncChild } from '../logic/rewards-sync.js';
@@ -18,9 +18,9 @@ export function coinsText(coins) {
   return `${coins} ${coins === 1 ? 'moneta' : isFew ? 'monety' : 'monet'}`;
 }
 
-/** Monety za naukę dziś i w tym tygodniu, np. „dziś 20/25 · tydzień 70/125”. */
+/** Monety za naukę dziś i w tym tygodniu, np. „dziś 20/25 · tydzień 70” (przy dwóch sprawdzianach dziś do 50). */
 export function todayText(wallet) {
-  return `dziś ${wallet.todayCoins}/${wallet.dayMax}${wallet.todayCoins >= wallet.dayMax ? ' ✅' : ''} · tydzień ${wallet.weekCoins}/${wallet.weekMax}`;
+  return `dziś ${wallet.todayCoins}/${wallet.dayMax}${wallet.todayCoins >= wallet.dayMax ? ' ✅' : ''} · tydzień ${wallet.weekCoins}`;
 }
 
 /** Krótka informacja, czy monety są zapisane w GitHubie. */
@@ -50,13 +50,21 @@ export function walletBar(storage, child, onOpen) {
 }
 
 const ROUND_NOTES = {
-  accuracy: (round) => `Do monet liczy się runda z wynikiem od ${RULES.roundMinPercent}%. ${round.fast > 0 ? 'Bez szybkich kliknięć wyszło' : 'Teraz było'} ${round.percent}% – spróbuj jeszcze raz, spokojnie.`,
+  accuracy: (round) => `Dział zaliczasz od ${RULES.topicMinPercent}%. ${round.fast > 0 ? 'Bez szybkich kliknięć wyszło' : 'Teraz było'} ${round.percent}% – spróbuj jeszcze raz, spokojnie.`,
+  mistakes: () => `Powtórka błędów to świetny trening. Monety są za działy zrobione na ${RULES.topicMinPercent}% – teraz spróbuj działu albo mieszanki.`,
   focus: () => `Za ${RULES.windowDays} dni lub szybciej masz sprawdzian, więc teraz monety są za naukę do niego. Ta runda to dobra powtórka, ale bez monet.`,
 };
 
-function limitNote(wallet) {
-  if (wallet.weekCoins >= wallet.weekMax) return `W tym tygodniu masz już wszystkie ${wallet.weekMax} monet za naukę. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
-  return `Dzisiejsze ${wallet.dayMax} monet za naukę już masz. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
+/** Dlaczego udana runda nic nie dodała: limit dnia lub tygodnia jej puli albo dział już dziś zaliczony. */
+function limitNote(wallet, round, today = new Date()) {
+  const own = wallet.earnings.filter((entry) => entry.kind === 'day' && entry.pool === round.pool);
+  const sumOf = (entries) => entries.reduce((total, entry) => total + entry.coins, 0);
+  const todayCoins = sumOf(own.filter((entry) => entry.day === dayKey(today)));
+  const weekCoins = sumOf(own.filter((entry) => weekKey(entry.day) === weekKey(dayKey(today))));
+  const forWhat = round.pool === GENERAL_POOL ? 'za naukę' : 'za naukę do tego sprawdzianu';
+  if (weekCoins >= RULES.weekMaxCoins) return `W tym tygodniu masz już wszystkie ${RULES.weekMaxCoins} monet ${forWhat}. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
+  if (todayCoins >= RULES.dayMaxCoins) return `Dzisiejsze ${RULES.dayMaxCoins} monet ${forWhat} już masz. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
+  return 'Ten dział masz już dziś zaliczony. Wybierz inny – każdy nowy dział to kolejne monety.';
 }
 
 /** Ramka z monetami na ekranie wyniku rundy. */
@@ -65,17 +73,17 @@ export function roundRewardBox({ gained, wallet, round }) {
   if (gained > 0) lines.push(el('p', { class: 'reward-gained', text: `+${coinsText(gained)}! 🎉` }));
   if (round.fast > 0) lines.push(el('p', { text: `Za szybko kliknięte odpowiedzi: ${round.fast}. Takie się nie liczą – najpierw przeczytaj pytanie.` }));
   if (!round.counts) lines.push(el('p', { text: ROUND_NOTES[round.reason](round) }));
-  else if (gained === 0) lines.push(el('p', { text: limitNote(wallet) }));
+  else if (gained === 0) lines.push(el('p', { text: limitNote(wallet, round) }));
   lines.push(el('p', { class: 'muted', text: `W skarbonce: 🪙 ${wallet.balance}` }));
   return el('section', { class: 'reward-box' }, lines);
 }
 
 export function rulesList() {
   return el('ul', { class: 'rules' }, [
-    el('li', { text: `🪙 Za każde pytanie w rundzie zrobionej na ${RULES.roundMinPercent}% lub więcej dostajesz ${String(RULES.coinsPerQuestion).replace('.', ',')} monety. Najwyżej ${RULES.dayMaxCoins} dziennie i ${RULES.weekMaxCoins} w tygodniu.` }),
-    el('li', { text: `📝 Każdy sprawdzian i kartkówka z testem w apce: ${RULES.testSteps * RULES.testStepCoins} monet. ${RULES.testStepCoins} za test (${RULES.testMinAnswers} pytań) na ${RULES.readyPercent}%, drugie ${RULES.testStepCoins} za taki wynik innego dnia – w ciągu ${RULES.windowDays} dni przed sprawdzianem.` }),
-    el('li', { text: `📅 Gdy do sprawdzianu zostało ${RULES.windowDays} dni lub mniej, monety za naukę są tylko za przedmioty z tym sprawdzianem.` }),
-    el('li', { text: `⏰ Test doszedł w ostatniej chwili (mniej niż ${RULES.lateDays} dni przed sprawdzianem)? Oba testy na ${RULES.readyPercent}% możesz zrobić jednego dnia.` }),
+    el('li', { text: `🪙 Każdy dział przerobiony dziś na co najmniej ${RULES.topicMinPercent}% to kawałek dziennych ${RULES.dayMaxCoins} monet. Wszystkie działy albo mieszanka/test na ${RULES.topicMinPercent}% – całe ${RULES.dayMaxCoins}.` }),
+    el('li', { text: `📚 Uczysz się do dwóch sprawdzianów? Każdy ma swoje ${RULES.dayMaxCoins} monet dziennie.` }),
+    el('li', { text: `📝 Każdy sprawdzian i każda kartkówka z testem w apce: ${RULES.testSteps * RULES.testStepCoins} monet – po ${RULES.testStepCoins} za test na ${RULES.readyPercent}% w dwóch różnych dniach, w ostatnim tygodniu przed sprawdzianem.` }),
+    el('li', { text: '📅 Gdy w najbliższym tygodniu jest sprawdzian, monety są tylko za naukę do niego.' }),
     el('li', { text: '🐢 Strzelanie nic nie daje: odpowiedzi kliknięte bez czytania się nie liczą.' }),
     el('li', { text: '🔒 Zdobyte monety zostają na zawsze.' }),
   ]);

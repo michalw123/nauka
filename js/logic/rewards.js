@@ -5,12 +5,12 @@
  * Raz zdobyte monety nigdy nie maleją: raty zapisują się w state.awards, a dni sprzed nowych zasad liczą się po staremu.
  */
 import { dayKey, weekKey } from './days.js';
-import { learningEarnings } from './learning-coins.js';
+import { learningEarnings, subjectsInWindow } from './learning-coins.js';
 import { RULES } from './reward-rules.js';
 import { testShares } from './test-awards.js';
 
 export { dayKey, weekKey } from './days.js';
-export { isFocusSubject, judgeRound, summarizeDays } from './learning-coins.js';
+export { GENERAL_POOL, isFocusSubject, judgeRound, poolOf, roundTopicOf, summarizeDays, topicsPassedOn } from './learning-coins.js';
 export { RULES } from './reward-rules.js';
 export { settleAwards, testShares } from './test-awards.js';
 
@@ -42,9 +42,12 @@ export function emptyState(child) {
   };
 }
 
-/** Dziecko zrobiło rundę. correct: dobre bez „na szybko”; fast: ile za szybkich; focus: patrz isFocusSubject. Zwraca nowy stan. */
-export function addActivity(state, { at, kind, correct, total, label, subjectId = null, focus = true, fast = 0 }) {
-  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label, subjectId, focus, fast };
+/**
+ * Dziecko zrobiło rundę. correct: dobre bez „na szybko”; fast: ile za szybkich; focus: patrz isFocusSubject;
+ * topic: id działu albo 'mix' / 'test' / 'mistakes'; topicCount: ile działów ma przedmiot; pool: patrz poolOf. Zwraca nowy stan.
+ */
+export function addActivity(state, { at, kind, correct, total, label, subjectId = null, focus = true, fast = 0, topic, topicCount, pool }) {
+  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label, subjectId, focus, fast, ...(topic ? { topic, topicCount } : {}), ...(pool ? { pool } : {}) };
   return { ...state, activity: [...state.activity, entry] };
 }
 
@@ -64,7 +67,7 @@ export function pendingOf(state) {
   return state.requests.filter((request) => !answered.has(request.at));
 }
 
-/** Stan skarbonki na dziś: saldo, monety do wydania, monety za naukę dziś i w tym tygodniu, nadchodzące sprawdziany. */
+/** Stan skarbonki na dziś: saldo, monety do wydania, monety za naukę dziś (z limitem wszystkich pul) i w tym tygodniu, nadchodzące sprawdziany. */
 export function walletOf(state, today = new Date(), calendar = [], rules = RULES) {
   const earnings = computeEarnings(state, rules);
   const balance = sum(earnings, (entry) => entry.coins)
@@ -80,9 +83,8 @@ export function walletOf(state, today = new Date(), calendar = [], rules = RULES
     available: balance - reserved,
     earnings,
     todayCoins: sum(learning.filter((entry) => entry.day === todayKey), (entry) => entry.coins),
-    dayMax: rules.dayMaxCoins,
+    dayMax: rules.dayMaxCoins * Math.max(1, subjectsInWindow(calendar, todayKey, rules).size), // po 25 na każdą pulę otwartą dziś
     weekCoins: sum(learning.filter((entry) => weekKey(entry.day) === weekKey(todayKey)), (entry) => entry.coins),
-    weekMax: rules.weekMaxCoins,
     tests: testShares(state, calendar, rules).filter((test) => test.testDate >= todayKey),
   };
 }

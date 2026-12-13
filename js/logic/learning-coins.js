@@ -1,44 +1,100 @@
 /**
- * Monety za naukę. Od RULES.newRulesFrom: coinsPerQuestion za każde pytanie w rundzie z wynikiem od roundMinPercent,
- * najwyżej dayMaxCoins dziennie i weekMaxCoins tygodniowo. Dni wcześniejsze liczone po staremu (LEGACY_RULES),
- * więc zmiana zasad nikomu nie zabiera monet.
+ * Monety za naukę – za działy zaliczone dziś. Od RULES.newRulesFrom: ukończona runda z działu na topicMinPercent
+ * daje dayMaxCoins / liczba działów przedmiotu; mieszanka albo test na topicMinPercent = wszystkie działy.
+ * Pule: każdy przedmiot ze sprawdzianem w oknie ma własną pulę (dayMaxCoins dziennie, weekMaxCoins tygodniowo);
+ * gdy dziś nie ma sprawdzianu w oknie – jedna pula ogólna. Dzień sprzed newRulesFrom dostaje więcej
+ * z dwóch zasad (stare: LEGACY_RULES), więc zmiana zasad nikomu nie zabiera monet.
+ * Wpis aktywności: { topic, topicCount, pool } – id działu albo 'mix' / 'test' / 'mistakes', liczba działów przedmiotu
+ * i pula z chwili rundy (patrz poolOf; zapisana, żeby późniejsza zmiana kalendarza nie zmieniała zarobionych monet).
  */
+import { ALL_TOPICS, MISTAKES } from './build-session.js';
 import { weekKey } from './days.js';
 import { LEGACY_RULES, RULES } from './reward-rules.js';
 import { isInWindow, testsOf } from './test-awards.js';
+
+const WHOLE_SUBJECT_TOPICS = ['mix', 'test'];
+const OLD_ENTRY_TOPIC = '?'; // wpisy sprzed działów: jeden dział swojego przedmiotu
+const ROUNDING_SLACK = 1e-9; // 3 × 25/3 ma dać 25, nie 24,999…
 
 function percentOf(correct, total) {
   return total === 0 ? 0 : Math.round((correct / total) * 100);
 }
 
-/** Czy nauka z tego przedmiotu daje monety: gdy dziś jest w oknie jakiegoś sprawdzianu, tylko z przedmiotów z takim sprawdzianem. */
-export function isFocusSubject(calendar, subjectId, day, rules = RULES) {
-  const open = testsOf(calendar).filter((test) => isInWindow(test, day, rules));
-  return open.length === 0 || open.some((test) => test.subjectId === subjectId);
+export const GENERAL_POOL = 'general';
+
+/** Przedmioty, które danego dnia mają sprawdzian w oknie. */
+export function subjectsInWindow(calendar, day, rules = RULES) {
+  return new Set(testsOf(calendar).filter((test) => isInWindow(test, day, rules)).map((test) => test.subjectId));
 }
 
-/** Dlaczego runda (nie) daje monet za naukę: { counts, percent, reason } – reason: 'accuracy' | 'focus' | null. */
+/**
+ * Pula nauki dla rundy: przedmiot ze sprawdzianem w oknie → jego pula ('test:<id>'),
+ * żadnego sprawdzianu w oknie → pula ogólna, inny przedmiot w czasie sprawdzianów → null (skupienie).
+ */
+export function poolOf(calendar, subjectId, day, rules = RULES) {
+  const open = subjectsInWindow(calendar, day, rules);
+  if (open.size === 0) return GENERAL_POOL;
+  return open.has(subjectId) ? `test:${subjectId}` : null;
+}
+
+/** Czy nauka z tego przedmiotu daje monety: gdy dziś jest w oknie jakiegoś sprawdzianu, tylko z przedmiotów z takim sprawdzianem. */
+export function isFocusSubject(calendar, subjectId, day, rules = RULES) {
+  return poolOf(calendar, subjectId, day, rules) !== null;
+}
+
+/** Pula wpisu; starsze wpisy bez pool i każdy dzień sprzed newRulesFrom (wtedy pul nie było) – pula ogólna. */
+function poolOfEntry(entry, rules) {
+  if (entry.focus === false) return null;
+  return entry.day < rules.newRulesFrom ? GENERAL_POOL : entry.pool ?? GENERAL_POOL;
+}
+
+/** Dział rundy do monet: test → 'test', „Wszystko po trochu” → 'mix', „Powtórz moje błędy” → 'mistakes', inaczej id działu. */
+export function roundTopicOf(session) {
+  if (session.mode === 'test') return 'test';
+  return session.topic === ALL_TOPICS ? 'mix' : session.topic;
+}
+
+/** Czy runda zalicza dział: { counts, percent, reason } – reason: 'focus' | 'mistakes' | 'accuracy' | null. */
 export function judgeRound(entry, rules = RULES) {
   const percent = percentOf(entry.correct, entry.total);
   let reason = null;
   if (entry.focus === false) reason = 'focus';
-  else if (percent < rules.roundMinPercent) reason = 'accuracy';
+  else if (entry.topic === MISTAKES) reason = 'mistakes';
+  else if (percent < rules.topicMinPercent) reason = 'accuracy';
   return { counts: reason === null, percent, reason };
 }
 
-/** Stara zasada: runda liczy się od roundMinAnswers pytań. */
-function countsLegacy(entry, rules) {
-  return judgeRound(entry, rules).counts && entry.total >= LEGACY_RULES.roundMinAnswers;
+/** Działy przedmiotu zaliczone w tych rundach: { isWhole, topics: Set }. */
+function passedTopics(rounds, rules) {
+  const passed = rounds.filter((entry) => judgeRound(entry, rules).counts);
+  return {
+    isWhole: passed.some((entry) => WHOLE_SUBJECT_TOPICS.includes(entry.topic)),
+    topics: new Set(passed.map((entry) => entry.topic ?? OLD_ENTRY_TOPIC)),
+  };
 }
 
-function isLegacyDay(day, rules) {
-  return day < rules.newRulesFrom;
+/** Działy przedmiotu zaliczone danego dnia (do znaczka „✅ dziś”): { isWhole, topics: Set }. */
+export function topicsPassedOn(activity, subjectId, day, rules = RULES) {
+  return passedTopics(activity.filter((entry) => entry.day === day && entry.subjectId === subjectId), rules);
 }
 
-/** Monety za jeden dzień po nowemu, przed limitem tygodnia (suma zaokrąglona w dół). */
+/** Monety jednej puli za jeden dzień, przed limitem tygodnia: suma części przedmiotów, w dół dopiero na sumie. */
 function dayCoins(rounds, rules) {
-  const questions = rounds.filter((entry) => judgeRound(entry, rules).counts).reduce((total, entry) => total + entry.total, 0);
-  return Math.min(rules.dayMaxCoins, Math.floor(questions * rules.coinsPerQuestion));
+  let share = 0;
+  for (const subjectId of new Set(rounds.map((entry) => entry.subjectId))) {
+    const own = rounds.filter((entry) => entry.subjectId === subjectId);
+    const topicCount = own.find((entry) => entry.topicCount)?.topicCount;
+    const { isWhole, topics } = passedTopics(own, rules);
+    if (isWhole) share += 1;
+    else if (topicCount) share += Math.min(1, topics.size / topicCount);
+  }
+  return Math.min(rules.dayMaxCoins, Math.floor(share * rules.dayMaxCoins + ROUNDING_SLACK));
+}
+
+/** Stara zasada: dzień nauki, gdy jest runda od roundMinAnswers pytań na roundMinPercent. */
+function isOldLearningDay(rounds) {
+  return rounds.some((entry) => entry.focus !== false
+    && entry.total >= LEGACY_RULES.roundMinAnswers && percentOf(entry.correct, entry.total) >= LEGACY_RULES.roundMinPercent);
 }
 
 function groupByDay(activity) {
@@ -47,23 +103,30 @@ function groupByDay(activity) {
   return [...days].map(([day, rounds]) => ({ day, rounds })).sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Monety za naukę (od najstarszych): [{ day, coins, reason, kind: 'day' }]. */
+/**
+ * Monety za naukę (od najstarszych): [{ day, pool, coins, reason, kind: 'day' }] – osobno dla każdej puli.
+ * Limit tygodnia liczony osobno dla każdej puli.
+ */
 export function learningEarnings(activity, rules = RULES) {
   const earnings = [];
   const weekCoins = new Map();
-  const legacyDays = new Map();
+  const oldDays = new Map();
   for (const { day, rounds } of groupByDay(activity)) {
     const week = weekKey(day);
-    let coins;
-    if (isLegacyDay(day, rules)) {
-      const isCounted = rounds.some((entry) => countsLegacy(entry, rules));
-      if (isCounted) legacyDays.set(week, (legacyDays.get(week) ?? 0) + 1);
-      coins = isCounted && legacyDays.get(week) <= LEGACY_RULES.weekMaxDays ? LEGACY_RULES.dayCoins : 0;
-    } else {
-      coins = Math.min(dayCoins(rounds, rules), rules.weekMaxCoins - (weekCoins.get(week) ?? 0));
+    const isOldDay = day < rules.newRulesFrom && isOldLearningDay(rounds);
+    if (isOldDay) oldDays.set(week, (oldDays.get(week) ?? 0) + 1);
+    const pools = new Set(rounds.map((entry) => poolOfEntry(entry, rules)).filter(Boolean));
+    if (isOldDay) pools.add(GENERAL_POOL);
+    for (const pool of pools) {
+      const own = rounds.filter((entry) => poolOfEntry(entry, rules) === pool);
+      let coins = dayCoins(own, rules);
+      if (pool === GENERAL_POOL && isOldDay && oldDays.get(week) <= LEGACY_RULES.weekMaxDays) coins = Math.max(coins, LEGACY_RULES.dayCoins);
+      const key = `${week}|${pool}`;
+      coins = Math.min(coins, rules.weekMaxCoins - (weekCoins.get(key) ?? 0));
+      weekCoins.set(key, (weekCoins.get(key) ?? 0) + coins);
+      const reason = pool === GENERAL_POOL ? 'Nauka' : `Nauka do sprawdzianu: ${own[0].label}`;
+      if (coins > 0) earnings.push({ day, pool, coins, reason, kind: 'day' });
     }
-    weekCoins.set(week, (weekCoins.get(week) ?? 0) + coins);
-    if (coins > 0) earnings.push({ day, coins, reason: isLegacyDay(day, rules) ? 'Dzień nauki' : 'Nauka', kind: 'day' });
   }
   return earnings;
 }

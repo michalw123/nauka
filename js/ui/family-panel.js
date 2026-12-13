@@ -111,10 +111,10 @@ export function openFamilyPanel(root, storage, pagesUrl) {
       el('p', { text: `Za naukę: ${todayText(wallet)}` }),
       ...(requests.length > 0 ? [el('h3', { text: 'Prosi o nagrodę' }), el('ul', { class: 'reward-list' }, requests)] : []),
       ...(wallet.tests.length > 0 ? [details('Nadchodzące sprawdziany', [testsList(wallet)])] : []),
-      details('Ostatnie dni nauki', [el('p', { class: 'muted', text: `✅ dzień dał monety za naukę, ➖ nie (celność poniżej ${RULES.roundMinPercent}%, nie ten przedmiot albo limit tygodnia).` }), statsTable(state)]),
+      details('Ostatnie dni nauki', [el('p', { class: 'muted', text: `✅ dzień dał monety za naukę, ➖ nie (żaden dział na ${RULES.topicMinPercent}%, nie ten przedmiot albo limit tygodnia).` }), statsTable(state)]),
       details('Premia lub kara', [el('section', { class: 'stack' }, [bonusCoins, bonusReason, el('button', { class: 'button', text: 'Zapisz', onClick: giveBonus })])]),
       details('Nagrody i ceny', [
-        el('p', { class: 'muted', text: `Za naukę tydzień daje najwyżej ${RULES.weekMaxCoins} monet, a każdy sprawdzian lub kartkówka z testem w apce dodatkowo ${RULES.testSteps * RULES.testStepCoins}.` }),
+        el('p', { class: 'muted', text: `Za naukę: najwyżej ${RULES.dayMaxCoins} dziennie i ${RULES.weekMaxCoins} tygodniowo na każdy sprawdzian w oknie ${RULES.windowDays} dni (bez sprawdzianów – jedna pula ogólna). Każdy sprawdzian lub kartkówka z testem w apce dodatkowo ${RULES.testSteps * RULES.testStepCoins}.` }),
         el('ul', { class: 'reward-edit' }, rows.map(({ reward, nameInput, priceInput }) => el('li', {}, [
           nameInput,
           priceInput,

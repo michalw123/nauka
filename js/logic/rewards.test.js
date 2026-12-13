@@ -33,10 +33,10 @@ const TWO_TESTS = [
 ];
 
 describe('rewards', () => {
-  it('counts a round of 70% or more, of any length, unless it is not about an upcoming test', () => {
-    assert.deepEqual(judgeRound({ correct: 7, total: 10 }), { counts: true, percent: 70, reason: null });
-    assert.equal(judgeRound({ correct: 3, total: 3 }).counts, true);
-    assert.equal(judgeRound({ correct: 6, total: 10 }).reason, 'accuracy');
+  it('passes a topic with a finished round of 80% or more, but not with the mistakes round or another subject', () => {
+    assert.deepEqual(judgeRound({ correct: 8, total: 10 }), { counts: true, percent: 80, reason: null });
+    assert.equal(judgeRound({ correct: 79, total: 100 }).reason, 'accuracy');
+    assert.equal(judgeRound({ correct: 10, total: 10, topic: 'mistakes' }).reason, 'mistakes');
     assert.equal(judgeRound({ correct: 10, total: 10, focus: false }).reason, 'focus');
   });
 
@@ -48,21 +48,36 @@ describe('rewards', () => {
     assert.equal(summarizeDays(state.activity)[0].percent, 26);
   });
 
-  it('pays 2.5 coins per question and rounds the day down', () => {
-    assert.equal(walletOf(round(emptyState('natan'), '2026-12-14', 6, 8), at('2026-12-14')).balance, 20);
-    assert.equal(walletOf(round(emptyState('natan'), '2026-12-14', 7, 7), at('2026-12-14')).balance, 17);
+  it('pays 25 / number of topics for each topic passed today, a topic once, rounding only the day sum', () => {
+    const coinsFor = (topicCount, passed) => {
+      let state = emptyState('natan');
+      for (const topic of passed) state = round(state, '2026-12-14', 9, 10, { subjectId: 's', topic, topicCount });
+      return walletOf(state, at('2026-12-14')).balance;
+    };
+    assert.deepEqual([coinsFor(3, ['a']), coinsFor(3, ['a', 'b']), coinsFor(3, ['a', 'b', 'c'])], [8, 16, 25]);
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map((count) => coinsFor(6, ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, count))), [4, 8, 12, 16, 20, 25]);
+    assert.equal(coinsFor(3, ['a', 'a']), 8, 'the same topic again adds nothing');
+    assert.equal(coinsFor(5, ['mix']), 25, 'a mixed round passes every topic');
   });
 
-  it('caps learning at 25 coins a day and 125 a week', () => {
+  it('caps the general pool at 25 coins a day and 125 a week', () => {
     let state = emptyState('natan');
     for (const day of ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19']) {
-      state = round(state, day, 20, 20);
-      state = round(state, day, 10, 10);
+      state = round(state, day, 10, 10, { subjectId: 's', topic: 'mix', topicCount: 5 });
+      state = round(state, day, 10, 10, { subjectId: 'other', topic: 'mix', topicCount: 5 });
     }
     const wallet = walletOf(state, at('2026-12-19'));
     assert.equal(wallet.balance, 125);
-    assert.deepEqual([wallet.todayCoins, wallet.weekCoins, wallet.weekMax], [0, 125, 125]);
+    assert.deepEqual([wallet.todayCoins, wallet.weekCoins, wallet.dayMax], [0, 125, 25]);
     assert.equal(walletOf(state, at('2026-12-21')).weekCoins, 0, 'new week starts at zero');
+  });
+
+  it('gives one subject with two tests in the window one pool of 25 a day', () => {
+    const quizAndTest = [{ id: 'math', label: 'Matma', tests: [{ testDate: '2026-12-16' }, { testDate: '2026-12-18' }] }];
+    const storage = makeStorage();
+    const first = recordRound(storage, 'natan', { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'math', topic: 'mix', topicCount: 5 }, at('2026-12-15'), quizAndTest);
+    const second = recordRound(storage, 'natan', { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'math', topic: 'mix', topicCount: 5 }, at('2026-12-15', 18), quizAndTest);
+    assert.deepEqual([first.gained, second.gained, first.round.pool, second.wallet.dayMax], [25, 0, 'test:math', 25]);
   });
 
   it('keeps the old rules for days before 14.12: the day once, from 10 questions, at most five days a week', () => {
@@ -153,8 +168,8 @@ describe('rewards', () => {
     assert.deepEqual([guess.gained, guess.round.reason, guess.round.fast], [0, 'accuracy', 9]);
     const other = recordRound(storage, 'natan', { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'old' }, at('2026-12-15'), TWO_TESTS);
     assert.deepEqual([other.gained, other.round.reason], [0, 'focus']);
-    const good = recordRound(storage, 'natan', { kind: 'test', correct: 19, total: 20, label: 'x', subjectId: 'muldiv' }, at('2026-12-15'), TWO_TESTS);
-    assert.deepEqual([good.gained, good.round.counts], [25 + 30, true]);
+    const good = recordRound(storage, 'natan', { kind: 'test', correct: 19, total: 20, label: 'x', subjectId: 'muldiv', topic: 'test', topicCount: 6 }, at('2026-12-15'), TWO_TESTS);
+    assert.deepEqual([good.gained, good.round.counts, good.round.pool], [25 + 30, true, 'test:muldiv']);
     assert.equal(loadRewards(storage, 'natan').activity.length, 3);
     assert.equal(loadRewards(storage, 'oliwia').activity.length, 0);
   });

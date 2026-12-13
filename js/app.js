@@ -7,8 +7,8 @@ import {
   filterByStage,
   pickMistakes,
 } from './logic/build-session.js';
-import { RULES } from './logic/rewards.js';
-import { recordRound } from './logic/rewards-store.js';
+import { RULES, roundTopicOf } from './logic/rewards.js';
+import { recordRound, subjectCoins } from './logic/rewards-store.js';
 import { syncChild } from './logic/rewards-sync.js';
 import { loadSessions, saveSession } from './logic/session-store.js';
 import { lastRoundByTopic, sessionsOfSubject, summarizeSessions } from './logic/stats.js';
@@ -41,11 +41,14 @@ function rewardRound(subject, session) {
   const correct = session.answers.filter((answer) => answer.isCorrect && !answer.isFast).length;
   const isFullTest = session.answers.length >= session.plannedCount;
   const kind = session.mode === 'test' && isFullTest ? 'test' : 'practice';
+  const round = { kind, correct, fast, total: session.answers.length, label: subject.label, subjectId: subject.id, topic: roundTopicOf(session), topicCount: subject.topics.length };
   try {
-    const result = recordRound(storage, child, { kind, correct, fast, total: session.answers.length, label: subject.label, subjectId: subject.id });
+    const result = recordRound(storage, child, round);
     syncChild(storage, child);
     return roundRewardBox(result);
-  } catch {
+  } catch (error) {
+    // Np. pełna pamięć telefonu: wynik rundy i tak się pokaże, a błąd trafia do konsoli.
+    globalThis.reportError?.(error);
     return null;
   }
 }
@@ -122,6 +125,7 @@ function goHome(subject) {
   showHome(root, {
     subject,
     lastRounds: lastRoundByTopic(sessions),
+    ...(child ? { coins: subjectCoins(storage, child, subject.id) } : {}),
     mistakeCount: pickMistakes(subject.questions, summary.lastResults).length,
     stage: currentStage,
     onStageChange: (stage) => {

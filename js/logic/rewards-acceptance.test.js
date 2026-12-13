@@ -1,6 +1,6 @@
 /**
- * Test akceptacyjny nowych zasad monet: przykład z wymiany z Hermesem
- * (do-vscode\2026-12-13 nowe zasady monet.md) – Natan, tydzień pon 14.12 – ndz 20.12.
+ * Test akceptacyjny zasad monet: przykład z wymiany z Hermesem
+ * (do-vscode\2026-12-13 nowe zasady monet v2.md, z pulami) – Natan, tydzień pon 14.12 – ndz 20.12.
  */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -19,13 +19,14 @@ function at(day, hour) {
   return new Date(year, month - 1, date, hour);
 }
 
+// Każdy przedmiot ma 5 działów – 1 dział = 5 monet.
 const APP_SUBJECTS = [
-  { id: 'math', label: 'Matematyka – ułamki', addedOn: '2026-12-07', librus: { subject: 'Matematyka', keywords: ['ułamki'] } },
-  { id: 'english', label: 'Angielski – Unit 4', addedOn: '2026-12-07', librus: { subject: 'Język angielski', keywords: ['unit 4'] } },
-  { id: 'nature', label: 'Przyroda' },
+  { id: 'math', label: 'Matematyka – ułamki', addedOn: '2026-12-07', topicCount: 5, librus: { subject: 'Matematyka', keywords: ['ułamki'] } },
+  { id: 'english', label: 'Angielski – Unit 4', addedOn: '2026-12-07', topicCount: 5, librus: { subject: 'Język angielski', keywords: ['unit 4'] } },
+  { id: 'nature', label: 'Przyroda', topicCount: 5 },
 ];
 
-const librusEntry = (props) => ({ id: `lb-${props.date}`, kindLabel: '', lesson: null, seenOn: '2026-12-07', ...props });
+const librusEntry = (props) => ({ id: `lb-${props.date}-${props.subject}`, kindLabel: '', lesson: null, seenOn: '2026-12-07', ...props });
 
 // Kartkówka z matematyki śr 16.12 i sprawdzian z angielskiego pt 18.12, oba z testem w apce od tygodnia.
 const WEEK = applyLibrus(APP_SUBJECTS, [
@@ -33,41 +34,92 @@ const WEEK = applyLibrus(APP_SUBJECTS, [
   librusEntry({ date: '2026-12-18', kind: 'sprawdzian', subject: 'Język angielski', scope: 'Unit 4' }),
 ], at('2026-12-14', 7)).calendar;
 
-const practice = (subjectId, correct, total) => ({ kind: 'practice', correct, total, label: subjectId, subjectId });
+const round = (subjectId, topic, correct, total, kind = 'practice') => ({ kind, correct, total, label: subjectId, subjectId, topic, topicCount: 5 });
 // 92% z tabeli nie wychodzi przy 20 pytaniach – 19/20 (95%) daje to samo: test na co najmniej 90%.
-const fullTest = (subjectId, correct) => ({ kind: 'test', correct, total: 20, label: subjectId, subjectId });
+const fullTest = (subjectId, correct) => round(subjectId, 'test', correct, 20, 'test');
 
+/** Wiersz tabeli: [opis, rundy [czas, runda], ile razem]. */
 const ROWS = [
-  ['pon: ćwiczenia matma, 8 pytań, 75%', at('2026-12-14', 16), practice('math', 6, 8), 20],
-  ['pon: przyroda bez testu, 10 pytań, 100% – skupienie', at('2026-12-14', 17), practice('nature', 10, 10), 0],
-  ['wt: test matma 92% – limit dnia i rata 1/2', at('2026-12-15', 16), fullTest('math', 19), 25 + 30],
-  ['śr rano: test matma 95% – rata 2/2', at('2026-12-16', 7), fullTest('math', 19), 25 + 30],
-  ['czw: test angielski 85% – bez raty', at('2026-12-17', 16), fullTest('english', 17), 25],
-  ['czw: drugi test angielski 90% – limit dnia wyczerpany, rata 1/2', at('2026-12-17', 18), fullTest('english', 18), 30],
-  ['pt rano: test angielski 95% – rata 2/2', at('2026-12-18', 7), fullTest('english', 19), 25 + 30],
-  ['sob: przyroda 90% – zostało 5 do limitu tygodnia', at('2026-12-19', 11), practice('nature', 9, 10), 5],
+  ['pon: matma dział 1 (85%), dział 2 (90%), dział 3 (75%)', [
+    [at('2026-12-14', 15), round('math', 'm1', 17, 20)],
+    [at('2026-12-14', 16), round('math', 'm2', 9, 10)],
+    [at('2026-12-14', 17), round('math', 'm3', 15, 20)],
+  ], 10],
+  ['pon: przyroda mieszanka 100% – skupienie', [[at('2026-12-14', 18), round('nature', 'mix', 10, 10)]], 0],
+  ['wt: test matma 92% – całość i rata 1/2', [[at('2026-12-15', 16), fullTest('math', 19)]], 25 + 30],
+  ['śr rano: test matma 95% – rata 2/2', [[at('2026-12-16', 7), fullTest('math', 19)]], 25 + 30],
+  ['czw: angielski dział 1 (80%) i ten sam dział jeszcze raz (100%)', [
+    [at('2026-12-17', 14), round('english', 'e1', 8, 10)],
+    [at('2026-12-17', 15), round('english', 'e1', 10, 10)],
+  ], 5],
+  ['czw: test angielski 85% – do limitu dnia', [[at('2026-12-17', 16), fullTest('english', 17)]], 20],
+  ['czw: drugi test angielski 90% – limit dnia, rata 1/2', [[at('2026-12-17', 18), fullTest('english', 18)]], 30],
+  ['pt rano: test angielski 95% – rata 2/2', [[at('2026-12-18', 7), fullTest('english', 19)]], 25 + 30],
+  ['sob: przyroda mieszanka 90% – pula ogólna', [[at('2026-12-19', 11), round('nature', 'mix', 9, 10)]], 25],
 ];
 
-describe('acceptance: new coin rules, Natan 14–20.12', () => {
+function playWeek(storage) {
+  return ROWS.map(([, rounds]) => rounds.reduce((total, [time, item]) => total + recordRound(storage, 'natan', item, time, WEEK).gained, 0));
+}
+
+const sumOf = (earnings, pick) => earnings.filter(pick).reduce((total, entry) => total + entry.coins, 0);
+
+describe('acceptance: coin rules v2 with pools, Natan 14–20.12', () => {
   it('pays every row of the example exactly as in the table', () => {
-    const storage = makeStorage();
-    for (const [row, time, round, coins] of ROWS) {
-      assert.equal(recordRound(storage, 'natan', round, time, WEEK).gained, coins, row);
-    }
+    const gained = playWeek(makeStorage());
+    ROWS.forEach(([row, , coins], index) => assert.equal(gained[index], coins, row));
   });
 
-  it('ends the week with 125 for learning, 120 for tests, 245 in total', () => {
+  it('ends the week with 135 for learning (math 60, English 50, general 25), 120 for tests, 255 in total', () => {
     const storage = makeStorage();
-    for (const [, time, round] of ROWS) recordRound(storage, 'natan', round, time, WEEK);
+    playWeek(storage);
     const state = loadRewards(storage, 'natan', WEEK);
-    const sumOf = (kind) => computeEarnings(state).filter((entry) => entry.kind === kind).reduce((total, entry) => total + entry.coins, 0);
-    assert.deepEqual([sumOf('day'), sumOf('test')], [125, 120]);
-    assert.equal(walletOf(state, at('2026-12-20', 12), WEEK).balance, 245);
+    const earnings = computeEarnings(state);
+    const learning = (pool) => sumOf(earnings, (entry) => entry.kind === 'day' && entry.pool === pool);
+    assert.deepEqual([learning('test:math'), learning('test:english'), learning('general')], [60, 50, 25]);
+    assert.equal(sumOf(earnings, (entry) => entry.kind === 'test'), 120);
+    assert.equal(walletOf(state, at('2026-12-20', 12), WEEK).balance, 255);
   });
 
-  it('pays nothing for a round of 10 questions with 60%', () => {
-    const result = recordRound(makeStorage(), 'natan', practice('math', 6, 10), at('2026-12-14', 16), WEEK);
-    assert.deepEqual([result.gained, result.round.reason], [0, 'accuracy']);
+  it('pays two pools on one day: math test and English mixed round give 25 + 25 and a math part', () => {
+    const storage = makeStorage();
+    const first = recordRound(storage, 'natan', fullTest('math', 19), at('2026-12-15', 16), WEEK);
+    const second = recordRound(storage, 'natan', round('english', 'mix', 17, 20), at('2026-12-15', 17), WEEK);
+    assert.deepEqual([first.gained, second.gained], [25 + 30, 25]);
+    assert.equal(second.wallet.dayMax, 50);
+  });
+
+  it('caps one test pool at 125 a week: six days of 25, the sixth gives nothing', () => {
+    const sundayTest = [{ id: 'math', label: 'Matematyka', testDate: '2026-12-20', topicCount: 5 }];
+    const storage = makeStorage();
+    const days = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19'];
+    const gained = days.map((day) => recordRound(storage, 'natan', round('math', 'mix', 10, 10), at(day, 16), sundayTest).gained);
+    assert.deepEqual(gained, [25, 25, 25, 25, 25, 0]);
+  });
+
+  it('pays nothing for a topic at 79% or a mixed round at 78%', () => {
+    const storage = makeStorage();
+    assert.equal(recordRound(storage, 'natan', round('math', 'm1', 79, 100), at('2026-12-14', 16), WEEK).gained, 0);
+    assert.equal(recordRound(storage, 'natan', round('math', 'mix', 39, 50), at('2026-12-14', 17), WEEK).gained, 0);
+  });
+
+  it('pays 15 for three of five chemistry topics', () => {
+    const storage = makeStorage();
+    const gained = ['ch-organic', 'ch-fuels', 'ch-distill']
+      .map((topic, index) => recordRound(storage, 'oliwia', { ...round('chem', topic, 9, 10), topicCount: 5 }, at('2026-12-21', 10 + index), []).gained);
+    assert.equal(gained.reduce((total, coins) => total + coins, 0), 15);
+  });
+
+  it('pays 6 for one of four topics (6.25 rounded down) and 25 for all four', () => {
+    const storage = makeStorage();
+    const four = (topic, hour) => recordRound(storage, 'natan', { ...round('history', topic, 10, 10), topicCount: 4 }, at('2026-12-21', hour), []).gained;
+    assert.equal(four('h1', 10), 6);
+    assert.equal(four('h2', 11) + four('h3', 12) + four('h4', 13), 25 - 6);
+  });
+
+  it('pays nothing for learning in the mistakes round, even at 100%', () => {
+    const result = recordRound(makeStorage(), 'natan', round('math', 'mistakes', 10, 10), at('2026-12-14', 16), WEEK);
+    assert.deepEqual([result.gained, result.round.reason], [0, 'mistakes']);
   });
 
   it('gives no part for a 95% English test on 10.12, before its 7-day window', () => {
@@ -82,8 +134,7 @@ describe('acceptance: new coin rules, Natan 14–20.12', () => {
     ], at('2026-12-17', 7)).calendar;
     const storage = makeStorage();
     recordRound(storage, 'natan', fullTest('math', 19), at('2026-12-17', 16), late);
-    const second = recordRound(storage, 'natan', fullTest('math', 18), at('2026-12-17', 18), late);
-    assert.equal(second.gained, 30);
+    recordRound(storage, 'natan', fullTest('math', 18), at('2026-12-17', 18), late);
     assert.deepEqual(loadRewards(storage, 'natan', late).awards.map((award) => [award.day, award.step, award.coins]), [['2026-12-17', 0, 30], ['2026-12-17', 1, 30]]);
   });
 
@@ -92,18 +143,31 @@ describe('acceptance: new coin rules, Natan 14–20.12', () => {
       librusEntry({ date: '2026-12-17', kind: 'sprawdzian', subject: 'Historia', scope: 'Średniowiecze' }),
     ], at('2026-12-14', 7));
     assert.deepEqual(notices.map((notice) => [notice.subject, notice.status]), [['Historia', 'missing']]);
-    assert.deepEqual(walletOf({ ...loadRewards(makeStorage(), 'natan', calendar) }, at('2026-12-14', 7), calendar).tests, []);
+    assert.deepEqual(walletOf(loadRewards(makeStorage(), 'natan', calendar), at('2026-12-14', 7), calendar).tests, []);
+  });
+});
+
+describe('acceptance: coins earned before the new rules stay', () => {
+  const thirteenth = [{ id: 'narnia', label: 'Narnia', testDate: '2026-12-14', topicCount: 5 }, { id: 'chem', label: 'Chemia', testDate: '2026-12-15', topicCount: 5 }];
+  const oldRound = (subjectId, correct, total) => ({ kind: 'practice', correct, total, label: subjectId, subjectId });
+
+  it('keeps 25 for Natan’s Narnia 8/10 on 13.12 (the old rule gives more than one topic) and gives Oliwia 5 for chemistry 6/6', () => {
+    const natan = makeStorage();
+    recordRound(natan, 'natan', oldRound('narnia', 8, 10), at('2026-12-13', 16), thirteenth);
+    assert.equal(walletOf(loadRewards(natan, 'natan', thirteenth), at('2026-12-13', 20), thirteenth).balance, 25);
+    const oliwia = makeStorage();
+    recordRound(oliwia, 'oliwia', oldRound('chem', 6, 6), at('2026-12-13', 16), thirteenth);
+    assert.equal(walletOf(loadRewards(oliwia, 'oliwia', thirteenth), at('2026-12-13', 20), thirteenth).balance, 5);
   });
 
-  it('keeps every coin earned under the old rules', () => {
+  it('keeps an old part at its amount and pays the second part at 30', () => {
     const storage = makeStorage();
-    const oldWeek = [{ id: 'math', label: 'Matematyka', testDate: '2026-12-16' }];
+    const oldWeek = [{ id: 'math', label: 'Matematyka', testDate: '2026-12-16', topicCount: 5 }];
     for (const day of ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12']) {
-      recordRound(storage, 'natan', practice('math', 10, 10), at(day, 16), oldWeek);
+      recordRound(storage, 'natan', oldRound('math', 10, 10), at(day, 16), oldWeek);
     }
     const oldPart = { at: at('2026-12-12', 18).toISOString(), day: '2026-12-12', subjectId: 'math', step: 0, coins: 63, label: 'Matematyka' };
-    const saved = loadRewards(storage, 'natan', oldWeek);
-    storage.setItem('skarbonka-natan', JSON.stringify({ ...saved, awards: [oldPart] }));
+    storage.setItem('skarbonka-natan', JSON.stringify({ ...loadRewards(storage, 'natan', oldWeek), awards: [oldPart] }));
     assert.equal(walletOf(loadRewards(storage, 'natan', oldWeek), at('2026-12-13', 12), oldWeek).balance, 5 * 25 + 63, 'old days and the old part stay');
     const next = recordRound(storage, 'natan', fullTest('math', 19), at('2026-12-14', 16), oldWeek);
     assert.equal(next.wallet.balance, 5 * 25 + 63 + 25 + 30, 'new rules only add: learning and the second part at 30');

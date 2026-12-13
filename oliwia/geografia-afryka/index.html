@@ -204,10 +204,10 @@ syncChild(localStorage, 'oliwia');
 window.addEventListener('trener:koniec', (event) => {
   try {
     const { correct, total } = event.detail;
-    const { gained, wallet, round } = recordRound(localStorage, 'oliwia', { kind: 'test', correct, total, label: 'Mapa Afryki', subjectId: 'africa' });
+    const { gained, wallet, round } = recordRound(localStorage, 'oliwia', { kind: 'test', correct, total, label: 'Mapa Afryki', subjectId: 'africa', topic: 'test', topicCount: 1 });
     const text = gained > 0 ? `+${gained} monet! 🎉 W skarbonce: ${wallet.balance}`
       : round.reason === 'focus' ? 'Teraz monety są za naukę do nadchodzących sprawdzianów'
-      : round.reason === 'accuracy' ? `Do monet potrzeba 70%, było ${round.percent}%` : `W skarbonce: 🪙 ${wallet.balance}`;
+      : round.reason === 'accuracy' ? `Do monet potrzeba 80%, było ${round.percent}%` : `W skarbonce: 🪙 ${wallet.balance}`;
     const toast = document.createElement('a');
     toast.href = '../../skarbonka/?kto=oliwia';
     toast.textContent = text;

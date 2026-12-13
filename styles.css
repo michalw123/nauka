@@ -220,3 +220,5 @@ a.topic-card { text-decoration: none; color: inherit; }
 .notice-card .notice-status { color: var(--warn); }
 .past-tests { margin-top: 20px; }
 .past-tests .stack { margin-top: 4px; }
+.topic-today { font-size: 0.85rem; font-weight: 800; color: var(--good); }
+.coins-line { margin: 0; font-weight: 700; color: var(--warn); }

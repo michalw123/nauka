@@ -45,7 +45,7 @@ js/ui/                     widoki (DOM budowany funkcją el() z js/ui/dom.js)
 Najważniejsze moduły:
 
 - `js/data/natan/subjects.js` – przedmioty Natana (`SUBJECTS`): `{ id, label, icon, description, topics, questions }`.
-- `js/data/calendar.js` – **kalendarz sprawdzianów** obojga dzieci: `{ id, page, label, testDate?, addedOn?, librus? }`. Tu dopisuje się nowe sprawdziany. Przedmiot bez `testDate` jest „już za nami”. Daty z Librusa nadpisują `testDate` (sekcja „Kalendarz z Librusa”).
+- `js/data/calendar.js` – **kalendarz sprawdzianów** obojga dzieci: `{ id, page, label, topicCount, testDate?, addedOn?, librus? }`. Tu dopisuje się nowe sprawdziany. Przedmiot bez `testDate` jest „już za nami”. Daty z Librusa nadpisują `testDate` (sekcja „Kalendarz z Librusa”).
 - `js/logic/reward-rules.js` – zasady monet (`RULES`, stare `LEGACY_RULES`).
 - `js/logic/rewards.js` – skarbonka: saldo, nagrody, premie. Monety za naukę w `learning-coins.js`, raty za sprawdziany w `test-awards.js`.
 - `js/logic/rewards-store.js` – zapis/odczyt skarbonki w `localStorage` (`skarbonka-<dziecko>`), `recordRound`.
@@ -77,15 +77,17 @@ Pomocnicy: `makeTopic` (`nature-builders.js`: `pick`, `write`, `classify`, `skip
 
 ## Skarbonka – zasady (RULES w reward-rules.js)
 
-Wariant „A” – decyzje Michała z 13.12.2026, obowiązuje od pon 14.12.2026 (`RULES.newRulesFrom`). Test akceptacyjny z przykładem tygodnia: `js/logic/rewards-acceptance.test.js`.
+Decyzje Michała z 13.12.2026 („nowe zasady monet v2” w wymianie z Hermesem), obowiązują od pon 14.12.2026 (`RULES.newRulesFrom`). Test akceptacyjny z przykładem tygodnia: `js/logic/rewards-acceptance.test.js`.
 
-- **Nauka, do 25 dziennie i 125 tygodniowo (pon–ndz):** 2,5 monety za każde pytanie w ukończonej rundzie (ćwiczenia, mieszanka, test) z celnością min. 70%. Suma dnia zaokrąglona w dół.
+- **Nauka za działy (`learning-coins.js`):** dział zaliczony dziś = ukończona runda z działu na min. 80% → 25 / liczba działów przedmiotu. Ten sam dział drugi raz tego dnia nic nie dodaje. Mieszanka albo test na min. 80% = wszystkie działy (25). „Powtórz moje błędy” – 0. Zaokrąglenie w dół dopiero na sumie dnia puli (komplet działów = równo 25).
+- **Pule:** przedmiot ze sprawdzianem w oknie ma własną pulę – max 25 dziennie i 125 tygodniowo (pon–ndz); dwa przedmioty ze sprawdzianami = do 50 dziennie. Bez sprawdzianu w oknie – jedna pula ogólna (25 / 125). Pula zapisuje się przy rundzie (`pool`), żeby późniejsza zmiana kalendarza nie zmieniała zarobionych monet.
+- **Wpis rundy:** `topic` (id działu, `'mix'`, `'test'`, `'mistakes'`), `topicCount` (liczba działów z chwili rundy), `pool`. Stare wpisy bez `topic` = jeden dział; ich `topicCount` z `calendar.js` (test pilnuje zgodności z przedmiotami).
 - **Odpowiedź z wyboru kliknięta w mniej niż 1,2 s** nie liczy się jako dobra (strzelanie).
-- **Okno 7 dni:** od `testDate − 7` do `testDate`. Gdy dziś jest w oknie jakiegoś sprawdzianu z testem w apce, monety za naukę są tylko za przedmioty z takim sprawdzianem (flaga `focus` zapisywana przy rundzie). Bez sprawdzianu w najbliższych 7 dniach liczy się każda nauka.
-- **Sprawdziany i kartkówki (też odpytywanie, dyktando, test) z testem w apce:** 60 monet = 2 raty po 30. Rata = pełny test (20 pytań) na min. 90% w oknie, każda w innym dniu. Bez puli i bez dzielenia. Przedmiot może mieć kilka sprawdzianów (każdy wpis z Librusa osobno); wynik idzie do najbliższego. Wpis bez testu w apce i `praca` – 0 monet.
+- **Okno 7 dni:** od `testDate − 7` do `testDate`. Gdy dziś jest w oknie jakiegoś sprawdzianu, monety za naukę są tylko za przedmioty z takim sprawdzianem (skupienie).
+- **Sprawdziany i kartkówki (też odpytywanie, dyktando, test) z testem w apce (`test-awards.js`):** 60 monet = 2 raty po 30 za cały sprawdzian. Rata = pełny test (20 pytań) na min. 90% w oknie, każda w innym dniu. Bez puli i bez dzielenia. Przedmiot może mieć kilka sprawdzianów (każdy wpis z Librusa osobno); wynik idzie do najbliższego. Wpis bez testu w apce i `praca` – 0 monet.
 - **Spóźnione materiały:** test w apce mniej niż 2 dni przed sprawdzianem (`addedOn` w `calendar.js` albo `seenOn` – dzień, w którym telefon pierwszy raz zobaczył wpis z Librusa) → obie raty mogą być jednego dnia.
-- **Zdobyte monety nigdy nie maleją:** raty zapisują się na stałe w `state.awards` z kwotą z dnia zdobycia (stare raty bez `testDate` przypisują się do najbliższego sprawdzianu przedmiotu). Dni nauki sprzed 14.12 liczą się po staremu (`LEGACY_RULES`: 25 za dzień z rundą od 10 pytań, najwyżej 5 dni).
-- **Kafelek tematu** pokazuje wynik ostatniej ukończonej rundy ćwiczeń z tego tematu; pełne statystyki są na stronie rodzica.
+- **Zdobyte monety nigdy nie maleją:** raty zapisują się na stałe w `state.awards` z kwotą z dnia zdobycia (stare raty bez `testDate` przypisują się do najbliższego sprawdzianu przedmiotu i nie wypłacają się drugi raz). Dzień sprzed 14.12 dostaje więcej z dwóch zasad: starej (`LEGACY_RULES`: 25 za dzień z rundą od 10 pytań na 70%, najwyżej 5 dni) i nowej.
+- **Ekran przedmiotu:** przy teście „🪙 Gotowy na sprawdzian: 1/2 × 30” (w oknie), na kafelku działu wynik ostatniej ukończonej rundy i „✅ dziś”, gdy dział jest dziś zaliczony.
 - **Nagrody:** dziecko stuka „Chcę odebrać” (monety się rezerwują), rodzic zatwierdza albo odrzuca na swojej stronie. Dzieci nie mają PIN-u. Domyślne: lody 60, pizza 150, kino/basen 300, karnet Fortnite (Natan) / kosmetyki (Oliwia) 500.
 - **Premie i kary** dodaje rodzic ręcznie.
 
@@ -93,7 +95,7 @@ Stan skarbonki (`localStorage`, klucz `skarbonka-<dziecko>`, ten sam kształt w 
 
 ```js
 { rewards: [{ id, name, price }], settingsAt,
-  activity: [{ day, at, kind: 'practice'|'test', correct, total, label, subjectId, focus, fast }],
+  activity: [{ day, at, kind: 'practice'|'test', correct, total, label, subjectId, focus, fast, topic, topicCount, pool }],
   awards:   [{ at, day, subjectId, testDate, step, coins, label }],   // testDate od 14.12.2026
   bonuses:  [{ at, coins, reason }],
   requests: [{ at, rewardId, name, price }],
