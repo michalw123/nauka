@@ -1,14 +1,16 @@
 // Matematyka kl. 8 – procenty, powtórzenie do egzaminu (test 17.12).
 import { formatNumber, makeNumberTopic } from '../builders/number-builders.js';
+import { PERCENT_BOOK_QUESTIONS, PERCENT_BOOK_TOPIC } from './percent-book-questions.js';
 
 // testCount: ile pytań z tematu trafia do testu (razem 20).
 const PERCENT_TOPICS = [
-  { id: 'pc-convert', label: 'Ułamek i procent', icon: '🔁', testCount: 3 },
-  { id: 'pc-of', label: 'Procent z liczby', icon: '🍰', testCount: 4 },
+  { id: 'pc-convert', label: 'Ułamek i procent', icon: '🔁', testCount: 2 },
+  { id: 'pc-of', label: 'Procent z liczby', icon: '🍰', testCount: 3 },
   { id: 'pc-find', label: 'Liczba z danego procentu', icon: '🔍', testCount: 3 },
   { id: 'pc-what', label: 'Jakim procentem jest liczba', icon: '❓', testCount: 3 },
-  { id: 'pc-change', label: 'Podwyżki i obniżki', icon: '🏷️', testCount: 4 },
-  { id: 'pc-word', label: 'Zadania egzaminacyjne', icon: '🎓', testCount: 3 },
+  { id: 'pc-change', label: 'Podwyżki i obniżki', icon: '🏷️', testCount: 3 },
+  { id: 'pc-word', label: 'Zadania egzaminacyjne', icon: '🎓', testCount: 2 },
+  PERCENT_BOOK_TOPIC,
 ];
 
 const convert = makeNumberTopic('pc-convert', 'Procent to setna część. Żeby zamienić liczbę na procent, pomnóż ją przez 100%.');
@@ -94,6 +96,7 @@ const PERCENT_QUESTIONS = [
   )),
   ...CHANGE_TASKS.flatMap((task) => change.ask(...task)),
   ...WORD_TASKS.flatMap((task) => word.ask(...task)),
+  ...PERCENT_BOOK_QUESTIONS,
 ];
 
 /** Procenty (klasa 8): osobna strona z jednym przedmiotem. */

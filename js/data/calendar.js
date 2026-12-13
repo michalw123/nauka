@@ -16,7 +16,7 @@ export const CALENDAR = {
   ],
   oliwia: [
     { id: 'chem-hydrocarbons', page: 'chemia-weglowodory', label: 'Chemia – naturalne źródła węglowodorów', topicCount: 5, testDate: '2026-12-15', addedOn: '2026-12-13', librus: { subject: 'Chemia', keywords: ['węglowodor'] } },
-    { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', topicCount: 6, testDate: '2026-12-17', librus: { subject: 'Matematyka', keywords: ['procent'] } },
+    { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', topicCount: 7, testDate: '2026-12-17', librus: { subject: 'Matematyka', keywords: ['procent'] } },
     { id: 'angles', page: 'matematyka-katy', label: 'Matematyka – kąty', topicCount: 6, librus: { subject: 'Matematyka', keywords: ['kąt'] } },
     { id: 'africa', page: 'geografia-afryka', label: 'Geografia – mapa Afryki', topicCount: 1, librus: { subject: 'Geografia', keywords: ['afryk'] } },
   ],
