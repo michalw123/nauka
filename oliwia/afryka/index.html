@@ -194,20 +194,20 @@ renderNums(false);
 }
 </script>
 <script type="module">
-import { loadRewards, recordRound } from '../../js/logic/rewards-store.js';
-import { walletOf } from '../../js/logic/rewards.js';
+import { loadWallet, recordRound } from '../../js/logic/rewards-store.js';
 import { CHANGE_EVENT, syncChild } from '../../js/logic/rewards-sync.js';
 const link = document.getElementById('walletLink');
-const refresh = () => { try { link.textContent = '🪙 Skarbonka: ' + walletOf(loadRewards(localStorage, 'oliwia')).balance; } catch (e) {} };
+const refresh = () => { try { link.textContent = '🪙 Skarbonka: ' + loadWallet(localStorage, 'oliwia').balance; } catch (e) {} };
 refresh();
 window.addEventListener(CHANGE_EVENT, refresh);
 syncChild(localStorage, 'oliwia');
 window.addEventListener('trener:koniec', (event) => {
   try {
     const { correct, total } = event.detail;
-    const { gained, wallet } = recordRound(localStorage, 'oliwia', { kind: 'test', correct, total, label: 'Mapa Afryki' });
+    const { gained, wallet, round } = recordRound(localStorage, 'oliwia', { kind: 'test', correct, total, label: 'Mapa Afryki', subjectId: 'africa' });
     const text = gained > 0 ? `+${gained} monet! 🎉 W skarbonce: ${wallet.balance}`
-      : wallet.isLearningDay ? `W skarbonce: 🪙 ${wallet.balance}` : `Jeszcze ${wallet.missingToday} dobrych odpowiedzi do dzisiejszych monet`;
+      : round.reason === 'focus' ? 'Teraz monety są za naukę do nadchodzących sprawdzianów'
+      : round.reason === 'accuracy' ? `Do monet potrzeba 70%, było ${round.percent}%` : `W skarbonce: 🪙 ${wallet.balance}`;
     const toast = document.createElement('a');
     toast.href = '../../skarbonka/?kto=oliwia';
     toast.textContent = text;

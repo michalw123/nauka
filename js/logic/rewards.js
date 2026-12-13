@@ -1,18 +1,20 @@
 /**
  * Skarbonka: monety za naukę i nagrody do wymiany.
  * Wszystko liczone na nowo z zapisanej aktywności, więc zmiana zasad działa od razu.
+ * Tydzień (pon–ndz) daje najwyżej dayCoins × weekMaxDays za regularność
+ * oraz weekTestPool za gotowość do sprawdzianów z tego tygodnia.
  */
 
 export const RULES = {
-  dayMinCorrect: 15, // tyle dobrych odpowiedzi w ciągu dnia = dzień nauki
-  dayCoins: 15,
-  testMinAnswers: 20, // test liczy się tylko ukończony (min. 20 pytań)
-  testGoodPercent: 70,
-  testGoodCoins: 5,
-  testGreatPercent: 90,
-  testGreatCoins: 10,
-  weekGoalDays: 5, // tyle dni nauki w tygodniu (pon–ndz) = bonus tygodniowy
-  weekCoins: 25,
+  roundMinAnswers: 10, // runda liczy się do monet od tylu pytań…
+  roundMinPercent: 70, // …i od takiej celności (strzelanie daje ok. 25%)
+  fastAnswerMs: 1200, // szybsza odpowiedź to klik bez czytania – nie liczy się jako dobra
+  dayCoins: 25,
+  weekMaxDays: 5,
+  weekTestPool: 125, // dzielone po równo na sprawdziany z danego tygodnia
+  testMinAnswers: 20,
+  readyPercent: 90, // taki wynik testu = „gotowy”
+  readyDays: 2, // w tylu różnych dniach trzeba powtórzyć wynik, żeby dostać całą część puli
 };
 
 export const CHILDREN = {
@@ -64,55 +66,94 @@ function percentOf(correct, total) {
   return total === 0 ? 0 : Math.round((correct / total) * 100);
 }
 
-/** Zapisuje ukończoną rundę: kind 'practice' albo 'test'. Zwraca nowy stan. */
-export function addActivity(state, { at, kind, correct, total, label }) {
-  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label };
+/** Sprawdziany dziecka, które w danym dniu są jeszcze przed nim. */
+export function upcomingTests(calendar, day) {
+  return calendar.filter((entry) => entry.testDate && entry.testDate >= day);
+}
+
+/** Czy nauka z tego przedmiotu liczy się do monet: gdy są nadchodzące sprawdziany, tylko z nich. */
+export function isFocusSubject(calendar, subjectId, day) {
+  const upcoming = upcomingTests(calendar, day);
+  return upcoming.length === 0 || upcoming.some((entry) => entry.id === subjectId);
+}
+
+/**
+ * Zapisuje ukończoną rundę. correct: dobre odpowiedzi bez tych „na szybko”; fast: ile było za szybkich;
+ * focus: czy przedmiot liczył się w chwili nauki (patrz isFocusSubject). Zwraca nowy stan.
+ */
+export function addActivity(state, { at, kind, correct, total, label, subjectId = null, focus = true, fast = 0 }) {
+  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label, subjectId, focus, fast };
   return { ...state, activity: [...state.activity, entry] };
 }
 
-function testCoins(percent, rules) {
-  if (percent >= rules.testGreatPercent) return rules.testGreatCoins;
-  if (percent >= rules.testGoodPercent) return rules.testGoodCoins;
-  return 0;
+/** Dlaczego runda (nie) liczy się do monet: { counts, percent, reason } – reason: 'short' | 'accuracy' | 'focus' | null. */
+export function judgeRound(entry, rules = RULES) {
+  const percent = percentOf(entry.correct, entry.total);
+  let reason = null;
+  if (entry.focus === false) reason = 'focus';
+  else if (entry.total < rules.roundMinAnswers) reason = 'short';
+  else if (percent < rules.roundMinPercent) reason = 'accuracy';
+  return { counts: reason === null, percent, reason };
 }
 
-/** Podsumowanie dni (od najstarszych): rundy, odpowiedzi i najlepszy ukończony test. */
+function isReadyTest(entry, rules) {
+  return entry.kind === 'test' && entry.total >= rules.testMinAnswers && percentOf(entry.correct, entry.total) >= rules.readyPercent;
+}
+
+/** Podsumowanie dni (od najstarszych): rundy, odpowiedzi, celność i czy dzień liczy się jako dzień nauki. */
 export function summarizeDays(activity, rules = RULES) {
   const days = new Map();
   for (const entry of activity) {
-    const day = days.get(entry.day) ?? { day: entry.day, rounds: 0, correct: 0, total: 0, bestTestPercent: null };
+    const day = days.get(entry.day) ?? { day: entry.day, rounds: 0, correct: 0, total: 0, fast: 0, isLearningDay: false, bestTestPercent: null };
     day.rounds += 1;
     day.correct += entry.correct;
     day.total += entry.total;
+    day.fast += entry.fast ?? 0;
+    if (judgeRound(entry, rules).counts) day.isLearningDay = true;
     if (entry.kind === 'test' && entry.total >= rules.testMinAnswers) {
       day.bestTestPercent = Math.max(day.bestTestPercent ?? 0, percentOf(entry.correct, entry.total));
     }
     days.set(entry.day, day);
   }
-  return [...days.values()].sort((a, b) => a.day.localeCompare(b.day));
+  return [...days.values()]
+    .map((day) => ({ ...day, percent: percentOf(day.correct, day.total) }))
+    .sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** Lista zarobionych monet (od najstarszych): { day, coins, reason }. */
-export function computeEarnings(activity, rules = RULES) {
-  const earnings = [];
-  const learningDaysInWeek = new Map();
+/**
+ * Część puli tygodniowej za każdy sprawdzian z kalendarza i dni, w których dziecko było „gotowe”.
+ * Zwraca [{ id, label, testDate, share, steps: [coins…], readyDays: [day…] }].
+ */
+export function testShares(activity, calendar, rules = RULES) {
+  const tests = calendar.filter((entry) => entry.testDate);
+  return tests.map((test) => {
+    const sameWeek = tests.filter((other) => weekKey(other.testDate) === weekKey(test.testDate)).length;
+    const share = Math.floor(rules.weekTestPool / sameWeek);
+    const first = Math.ceil(share / rules.readyDays);
+    const steps = Array.from({ length: rules.readyDays }, (_, index) => (index === 0 ? first : Math.floor((share - first) / (rules.readyDays - 1))));
+    const readyDays = [...new Set(activity
+      .filter((entry) => entry.subjectId === test.id && entry.day <= test.testDate && isReadyTest(entry, rules))
+      .map((entry) => entry.day))].sort().slice(0, rules.readyDays);
+    return { id: test.id, label: test.label, testDate: test.testDate, share, steps, readyDays };
+  });
+}
 
-  for (const day of summarizeDays(activity, rules)) {
-    if (day.correct >= rules.dayMinCorrect) {
-      earnings.push({ day: day.day, coins: rules.dayCoins, reason: 'Dzień nauki' });
-      const week = weekKey(day.day);
-      const count = (learningDaysInWeek.get(week) ?? 0) + 1;
-      learningDaysInWeek.set(week, count);
-      if (count === rules.weekGoalDays) {
-        earnings.push({ day: day.day, coins: rules.weekCoins, reason: `${rules.weekGoalDays} dni nauki w tygodniu` });
-      }
-    }
-    if (day.bestTestPercent !== null) {
-      const coins = testCoins(day.bestTestPercent, rules);
-      if (coins > 0) earnings.push({ day: day.day, coins, reason: `Test na ${day.bestTestPercent}%` });
-    }
+/** Lista zarobionych monet (od najstarszych): { day, coins, reason, kind } – kind: 'day' | 'test'. */
+export function computeEarnings(activity, calendar = [], rules = RULES) {
+  const earnings = [];
+  const daysInWeek = new Map();
+  for (const day of summarizeDays(activity, rules).filter((item) => item.isLearningDay)) {
+    const week = weekKey(day.day);
+    const count = (daysInWeek.get(week) ?? 0) + 1;
+    daysInWeek.set(week, count);
+    if (count <= rules.weekMaxDays) earnings.push({ day: day.day, coins: rules.dayCoins, reason: 'Dzień nauki', kind: 'day' });
   }
-  return earnings;
+  for (const test of testShares(activity, calendar, rules)) {
+    test.readyDays.forEach((day, index) => {
+      earnings.push({ day, coins: test.steps[index], reason: `Gotowość ${index + 1}/${rules.readyDays}: ${test.label}`, kind: 'test' });
+    });
+  }
+  return earnings.sort((a, b) => a.day.localeCompare(b.day));
 }
 
 function sum(items, pick) {
@@ -125,39 +166,36 @@ export function pendingOf(state) {
   return state.requests.filter((request) => !answered.has(request.at));
 }
 
-/** Stan skarbonki na dziś: saldo, monety do wydania, postęp dnia i tygodnia. */
-export function walletOf(state, today = new Date(), rules = RULES) {
-  const earnings = computeEarnings(state.activity, rules);
+/** Stan skarbonki na dziś: saldo, monety do wydania, postęp dnia i tygodnia, nadchodzące sprawdziany. */
+export function walletOf(state, today = new Date(), calendar = [], rules = RULES) {
+  const earnings = computeEarnings(state.activity, calendar, rules);
   const balance = sum(earnings, (entry) => entry.coins)
     + sum(state.bonuses, (bonus) => bonus.coins)
     - sum(state.redeemed, (item) => item.price);
   const reserved = sum(pendingOf(state), (request) => request.price);
 
   const todayKey = dayKey(today);
-  const todaySummary = summarizeDays(state.activity, rules).find((day) => day.day === todayKey);
-  const correctToday = todaySummary?.correct ?? 0;
   const thisWeek = weekKey(todayKey);
-  const weekDays = earnings.filter((entry) => entry.reason === 'Dzień nauki' && weekKey(entry.day) === thisWeek).length;
+  const days = summarizeDays(state.activity, rules);
+  const weekDays = days.filter((day) => day.isLearningDay && weekKey(day.day) === thisWeek).length;
 
   return {
     balance,
     reserved,
     available: balance - reserved,
     earnings,
-    correctToday,
-    isLearningDay: correctToday >= rules.dayMinCorrect,
-    missingToday: Math.max(0, rules.dayMinCorrect - correctToday),
-    bestTestToday: todaySummary?.bestTestPercent ?? null,
-    weekDays,
-    weekGoal: rules.weekGoalDays,
+    isLearningDay: days.some((day) => day.day === todayKey && day.isLearningDay),
+    weekDays: Math.min(weekDays, rules.weekMaxDays),
+    weekGoal: rules.weekMaxDays,
+    tests: testShares(state.activity, calendar, rules).filter((test) => test.testDate >= todayKey),
   };
 }
 
 /** Dziecko prosi o nagrodę; monety czekają zarezerwowane na decyzję rodzica. */
-export function requestReward(state, rewardId, at = new Date()) {
+export function requestReward(state, rewardId, at = new Date(), calendar = []) {
   const reward = state.rewards.find((item) => item.id === rewardId);
   if (!reward) throw new Error('Nie ma takiej nagrody.');
-  if (walletOf(state, at).available < reward.price) throw new Error('Za mało monet.');
+  if (walletOf(state, at, calendar).available < reward.price) throw new Error('Za mało monet.');
   const request = { at: at.toISOString(), rewardId, name: reward.name, price: reward.price };
   return { ...state, requests: [...state.requests, request] };
 }
@@ -186,9 +224,9 @@ export function addBonus(state, coins, reason, at = new Date()) {
 }
 
 /** Historia do wyświetlenia (od najnowszych): { day, coins, text }. */
-export function historyOf(state, rules = RULES) {
+export function historyOf(state, calendar = [], rules = RULES) {
   const items = [
-    ...computeEarnings(state.activity, rules).map((entry) => ({ day: entry.day, order: 0, coins: entry.coins, text: entry.reason })),
+    ...computeEarnings(state.activity, calendar, rules).map((entry) => ({ day: entry.day, order: 0, coins: entry.coins, text: entry.reason })),
     ...state.bonuses.map((bonus) => ({ day: dayKey(new Date(bonus.at)), order: 1, coins: bonus.coins, text: `Od rodzica: ${bonus.reason}` })),
     ...state.redeemed.map((item) => ({ day: dayKey(new Date(item.approvedAt ?? item.at)), order: 2, coins: -item.price, text: `Nagroda: ${item.name}` })),
   ];

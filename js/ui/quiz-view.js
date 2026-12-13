@@ -35,7 +35,7 @@ function feedbackPanel(question, given, result, onNext) {
 
 /**
  * Przebieg rundy pytań.
- * props: { title, questions, hasFeedback, onAnswer(question, given, isCorrect, hasUsedHint),
+ * props: { title, questions, hasFeedback, onAnswer(question, given, isCorrect, hasUsedHint, elapsedMs),
  *          onFinish(), onQuit() }
  * hasFeedback: true w ćwiczeniach (przycisk podpowiedzi i wyjaśnienie po pytaniu), false w teście.
  */
@@ -43,6 +43,7 @@ export function showQuiz(root, props) {
   const { title, questions, hasFeedback, onAnswer, onFinish, onQuit } = props;
   let index = 0;
   let hasUsedHint = false;
+  let shownAtMs = Date.now();
 
   function header() {
     const progress = el('progress', { max: String(questions.length), value: String(index) });
@@ -72,7 +73,7 @@ export function showQuiz(root, props) {
   function handleAnswer(given) {
     const question = questions[index];
     const result = checkAnswer(question, given);
-    onAnswer(question, given, result.isCorrect, hasUsedHint);
+    onAnswer(question, given, result.isCorrect, hasUsedHint, Date.now() - shownAtMs);
     if (!hasFeedback) {
       goNext();
       return;
@@ -83,6 +84,7 @@ export function showQuiz(root, props) {
   function renderQuestion() {
     const question = questions[index];
     hasUsedHint = false;
+    shownAtMs = Date.now();
     show(root, [
       header(),
       questionCard(question),

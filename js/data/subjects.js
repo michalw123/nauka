@@ -21,7 +21,6 @@ const NATURE_TOPICS = [
 export const SUBJECTS = [
   {
     id: 'narnia',
-    testDate: '2026-12-14',
     label: 'Polski – Opowieści z Narnii',
     icon: '🦁',
     description: 'Lew, czarownica i stara szafa: bohaterowie, wydarzenia, autor',
@@ -30,7 +29,6 @@ export const SUBJECTS = [
   },
   {
     id: 'muldiv',
-    testDate: '2026-12-17',
     label: 'Matematyka – mnożenie i dzielenie',
     icon: '➗',
     description: 'W pamięci, z zerami, po kawałku i zadania tekstowe',

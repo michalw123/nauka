@@ -7,6 +7,7 @@ import {
   filterByStage,
   pickMistakes,
 } from './logic/build-session.js';
+import { RULES } from './logic/rewards.js';
 import { recordRound } from './logic/rewards-store.js';
 import { syncChild } from './logic/rewards-sync.js';
 import { loadSessions, saveSession } from './logic/session-store.js';
@@ -36,11 +37,12 @@ function topBar(onBack) {
 /** Zapisuje ukończoną rundę w skarbonce; zwraca ramkę z monetami albo null. */
 function rewardRound(subject, session) {
   if (!child) return null;
-  const correct = session.answers.filter((answer) => answer.isCorrect).length;
+  const fast = session.answers.filter((answer) => answer.isFast).length;
+  const correct = session.answers.filter((answer) => answer.isCorrect && !answer.isFast).length;
   const isFullTest = session.answers.length >= session.plannedCount;
   const kind = session.mode === 'test' && isFullTest ? 'test' : 'practice';
   try {
-    const result = recordRound(storage, child, { kind, correct, total: session.answers.length, label: subject.label });
+    const result = recordRound(storage, child, { kind, correct, fast, total: session.answers.length, label: subject.label, subjectId: subject.id });
     syncChild(storage, child);
     return roundRewardBox(result);
   } catch {
@@ -77,8 +79,10 @@ function startSession(subject, mode, topic) {
     answers: [],
   };
 
-  const handleAnswer = (question, given, isCorrect, hasUsedHint) => {
-    session.answers.push({ questionId: question.id, topic: question.topic, isCorrect, given, hasUsedHint });
+  const handleAnswer = (question, given, isCorrect, hasUsedHint, elapsedMs) => {
+    // Odpowiedź z wyboru kliknięta szybciej, niż da się przeczytać pytanie, nie liczy się do monet.
+    const isFast = question.type === 'choice' && elapsedMs < RULES.fastAnswerMs;
+    session.answers.push({ questionId: question.id, topic: question.topic, isCorrect, given, hasUsedHint, isFast });
     session.durationSeconds = Math.round((Date.now() - startedAtMs) / MILLISECONDS_IN_SECOND);
     saveSession(storage, session);
   };

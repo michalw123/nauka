@@ -14,12 +14,13 @@
       import { walletBar } from '../js/ui/rewards-view.js';
       import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
       import { SUBJECTS } from '../js/data/subjects.js';
+      import { withCalendar } from '../js/data/calendar.js';
       if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
-      const pages = {'narnia': 'polski-narnia', 'muldiv': 'matematyka-mnozenie-dzielenie', 'english3': 'angielski-unit3', 'english': 'angielski-unit2', 'nature': 'przyroda', 'math': 'matematyka'};
+      const subjects = withCalendar('natan', SUBJECTS);
       showSubjects(document.getElementById('app'), {
         title: 'Natan – nauka',
-        subjects: SUBJECTS,
-        onPick: (subject) => { window.location.href = `${pages[subject.id]}/`; },
+        subjects,
+        onPick: (subject) => { window.location.href = `${subject.page}/`; },
         topBar: walletBar(window.localStorage, 'natan', () => { window.location.href = '../skarbonka/?kto=natan'; }),
       });
       syncChild(window.localStorage, 'natan');

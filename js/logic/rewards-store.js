@@ -1,9 +1,15 @@
-import { addActivity, emptyState, walletOf } from './rewards.js';
+import { CALENDAR } from '../data/calendar.js';
+import { addActivity, dayKey, emptyState, isFocusSubject, judgeRound, walletOf } from './rewards.js';
 
 const PRICE_NOTE = /\s*\((do )?ok\. \d+ zł\)$/;
 
 function keyOf(child) {
   return `skarbonka-${child}`;
+}
+
+/** Kalendarz sprawdzianów dziecka. */
+export function calendarOf(child) {
+  return CALENDAR[child] ?? [];
 }
 
 /** Wczytuje skarbonkę dziecka; uzupełnia brakujące pola domyślnymi. */
@@ -18,14 +24,24 @@ export function saveRewards(storage, child, state) {
   storage.setItem(keyOf(child), JSON.stringify(state));
 }
 
+/** Stan skarbonki dziecka na dziś, z jego kalendarzem sprawdzianów. */
+export function loadWallet(storage, child, today = new Date()) {
+  return walletOf(loadRewards(storage, child), today, calendarOf(child));
+}
+
 /**
- * Zapisuje ukończoną rundę i zwraca, ile monet przybyło oraz nowy stan skarbonki.
- * round: { kind: 'practice' | 'test', correct, total, label }
+ * Zapisuje ukończoną rundę. round: { kind: 'practice' | 'test', correct, total, label, subjectId, fast? }.
+ * Zwraca { gained, wallet, round: { counts, percent, reason, fast } }.
  */
-export function recordRound(storage, child, round, at = new Date()) {
+export function recordRound(storage, child, round, at = new Date(), calendar = calendarOf(child)) {
   const before = loadRewards(storage, child);
-  const after = addActivity(before, { at, ...round });
+  const entry = { fast: 0, ...round, focus: isFocusSubject(calendar, round.subjectId, dayKey(at)) };
+  const after = addActivity(before, { at, ...entry });
   saveRewards(storage, child, after);
-  const walletAfter = walletOf(after, at);
-  return { gained: walletAfter.balance - walletOf(before, at).balance, wallet: walletAfter };
+  const wallet = walletOf(after, at, calendar);
+  return {
+    gained: wallet.balance - walletOf(before, at, calendar).balance,
+    wallet,
+    round: { ...judgeRound(entry), fast: entry.fast },
+  };
 }

@@ -1,8 +1,8 @@
-import { CHILDREN, addBonus, approveRequest, pendingOf, rejectRequest, summarizeDays, walletOf } from '../logic/rewards.js';
-import { loadRewards, saveRewards } from '../logic/rewards-store.js';
+import { CHILDREN, RULES, addBonus, approveRequest, pendingOf, rejectRequest, summarizeDays } from '../logic/rewards.js';
+import { calendarOf, loadRewards, loadWallet, saveRewards } from '../logic/rewards-store.js';
 import { DEFAULT_REPO, ROLE_CHILD, ROLE_PARENT, childLink, loadSyncConfig, saveSyncConfig, syncChild } from '../logic/rewards-sync.js';
 import { el, show } from './dom.js';
-import { formatDay, historyList, rulesList, syncText, todayText } from './rewards-view.js';
+import { formatDay, historyList, rulesList, syncText, testsList, todayText } from './rewards-view.js';
 
 const STATS_DAYS = 14;
 const CHILD_IDS = Object.keys(CHILDREN);
@@ -16,7 +16,7 @@ function statsTable(state) {
   if (days.length === 0) return el('p', { class: 'muted', text: 'Jeszcze nie było nauki.' });
   return el('ul', { class: 'history' }, days.map((day) => el('li', {}, [
     el('span', { class: 'muted', text: formatDay(day.day) }),
-    el('span', { text: `${day.correct}/${day.total} dobrych · ${day.rounds} ${day.rounds === 1 ? 'runda' : 'rund'}` }),
+    el('span', { text: `${day.isLearningDay ? '✅' : '➖'} ${day.correct}/${day.total} dobrych (${day.percent}%)${day.fast > 0 ? ` · ${day.fast} za szybko` : ''}` }),
     el('span', { text: day.bestTestPercent === null ? '' : `test ${day.bestTestPercent}%` }),
   ])));
 }
@@ -57,7 +57,7 @@ export function openFamilyPanel(root, storage, pagesUrl) {
 
   function childSection(child, config) {
     const state = loadRewards(storage, child);
-    const wallet = walletOf(state);
+    const wallet = loadWallet(storage, child);
     const change = (next, text) => {
       saveRewards(storage, child, next);
       notice = text;
@@ -107,10 +107,11 @@ export function openFamilyPanel(root, storage, pagesUrl) {
       el('h2', { text: `${CHILDREN[child].name} · 🪙 ${wallet.balance}` }),
       el('p', { text: `${todayText(wallet)} · w tym tygodniu ${wallet.weekDays}/${wallet.weekGoal} dni nauki` }),
       ...(requests.length > 0 ? [el('h3', { text: 'Prosi o nagrodę' }), el('ul', { class: 'reward-list' }, requests)] : []),
-      details('Ostatnie dni nauki', [statsTable(state)]),
+      ...(wallet.tests.length > 0 ? [details('Nadchodzące sprawdziany', [testsList(wallet)])] : []),
+      details('Ostatnie dni nauki', [el('p', { class: 'muted', text: '✅ dzień zaliczony do monet, ➖ nie (za mało pytań, celność poniżej 70% albo nie ten przedmiot).' }), statsTable(state)]),
       details('Premia lub kara', [el('section', { class: 'stack' }, [bonusCoins, bonusReason, el('button', { class: 'button', text: 'Zapisz', onClick: giveBonus })])]),
       details('Nagrody i ceny', [
-        el('p', { class: 'muted', text: 'Regularny miesiąc (5 dni nauki w tygodniu + testy) daje ok. 450–550 monet.' }),
+        el('p', { class: 'muted', text: `Tydzień daje najwyżej ${RULES.dayCoins * RULES.weekMaxDays + RULES.weekTestPool} monet: ${RULES.dayCoins * RULES.weekMaxDays} za regularność i ${RULES.weekTestPool} za sprawdziany.` }),
         el('ul', { class: 'reward-edit' }, rows.map(({ reward, nameInput, priceInput }) => el('li', {}, [
           nameInput,
           priceInput,
@@ -121,7 +122,7 @@ export function openFamilyPanel(root, storage, pagesUrl) {
           el('button', { class: 'button', text: '+ Dodaj nagrodę', onClick: () => setRewards([...editedRewards(), { id: `r${Date.now()}`, name: '🎁 Nowa nagroda', price: 100 }], 'Dodano nagrodę – zmień nazwę i cenę, potem „Zapisz nagrody”.') }),
         ]),
       ]),
-      details('Historia monet', [historyList(state)]),
+      details('Historia monet', [historyList(state, calendarOf(child))]),
       details('Połącz telefon dziecka', [
         el('section', { class: 'stack' }, [
           el('button', { class: 'button', text: 'Kopiuj link', onClick: copyLink }),

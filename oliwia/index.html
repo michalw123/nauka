@@ -12,18 +12,19 @@
     <script type="module">
       import { showSubjects } from '../js/ui/subject-view.js';
       import { walletBar } from '../js/ui/rewards-view.js';
+      import { withCalendar } from '../js/data/calendar.js';
       import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
 
       if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
-      const pages = { percent: 'procenty', angles: 'katy', africa: 'afryka' };
+      const subjects = withCalendar('oliwia', [
+        { id: 'percent', icon: '💯', label: 'Matematyka – procenty', description: 'Powtórzenie do egzaminu: procent z liczby, podwyżki, obniżki, zadania' },
+        { id: 'angles', icon: '📐', label: 'Matematyka – kąty', description: 'Własności kątów, trójkąty, czworokąty i zadania z literami' },
+        { id: 'africa', icon: '🌍', label: 'Geografia – mapa Afryki', description: '25 punktów na mapie: nauka i test' },
+      ]);
       showSubjects(document.getElementById('app'), {
         title: 'Oliwia – nauka',
-        subjects: [
-          { id: 'percent', testDate: '2026-12-17', icon: '💯', label: 'Matematyka – procenty', description: 'Powtórzenie do egzaminu: procent z liczby, podwyżki, obniżki, zadania' },
-          { id: 'angles', icon: '📐', label: 'Matematyka – kąty', description: 'Własności kątów, trójkąty, czworokąty i zadania z literami' },
-          { id: 'africa', icon: '🌍', label: 'Geografia – mapa Afryki', description: '25 punktów na mapie: nauka i test' },
-        ],
-        onPick: (subject) => { window.location.href = `${pages[subject.id]}/`; },
+        subjects,
+        onPick: (subject) => { window.location.href = `${subject.page}/`; },
         topBar: walletBar(window.localStorage, 'oliwia', () => { window.location.href = '../skarbonka/?kto=oliwia'; }),
       });
       syncChild(window.localStorage, 'oliwia');

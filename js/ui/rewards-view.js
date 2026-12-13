@@ -1,5 +1,6 @@
-import { CHILDREN, RULES, historyOf, pendingOf, requestReward, walletOf } from '../logic/rewards.js';
-import { loadRewards, saveRewards } from '../logic/rewards-store.js';
+import { CHILDREN, RULES, historyOf, pendingOf, requestReward } from '../logic/rewards.js';
+import { calendarOf, loadRewards, loadWallet, saveRewards } from '../logic/rewards-store.js';
+import { testDayLabel } from '../logic/upcoming.js';
 import { CHANGE_EVENT, loadSyncConfig, loadSyncStatus, syncChild } from '../logic/rewards-sync.js';
 import { el, show } from './dom.js';
 
@@ -19,7 +20,7 @@ export function coinsText(coins) {
 
 export function todayText(wallet) {
   if (wallet.isLearningDay) return 'dziś zaliczone ✅';
-  return `dziś jeszcze ${wallet.missingToday} dobrych odp.`;
+  return 'dziś jeszcze bez monet';
 }
 
 /** Krótka informacja, czy monety są zapisane w GitHubie. */
@@ -35,7 +36,7 @@ export function syncText(storage, child) {
 export function walletBar(storage, child, onOpen) {
   const bar = el('button', { class: 'wallet-bar', onClick: onOpen });
   const render = () => {
-    const wallet = walletOf(loadRewards(storage, child));
+    const wallet = loadWallet(storage, child);
     bar.replaceChildren(
       el('span', { class: 'wallet-coins', text: `🪙 ${wallet.balance}` }),
       el('span', { class: 'wallet-detail', text: `${todayText(wallet)} · tydzień ${wallet.weekDays}/${wallet.weekGoal} dni` }),
@@ -48,29 +49,46 @@ export function walletBar(storage, child, onOpen) {
   return bar;
 }
 
+const ROUND_NOTES = {
+  short: () => `Do monet liczy się runda z co najmniej ${RULES.roundMinAnswers} pytań.`,
+  accuracy: (round) => `Do monet liczy się runda z wynikiem od ${RULES.roundMinPercent}%. ${round.fast > 0 ? 'Bez szybkich kliknięć wyszło' : 'Teraz było'} ${round.percent}% – spróbuj jeszcze raz, spokojnie.`,
+  focus: () => 'Teraz monety są za naukę do nadchodzących sprawdzianów. Ta runda to dobra powtórka, ale bez monet.',
+};
+
 /** Ramka z monetami na ekranie wyniku rundy. */
-export function roundRewardBox({ gained, wallet }) {
+export function roundRewardBox({ gained, wallet, round }) {
   const lines = [];
   if (gained > 0) lines.push(el('p', { class: 'reward-gained', text: `+${coinsText(gained)}! 🎉` }));
-  if (!wallet.isLearningDay) {
-    lines.push(el('p', { text: `Jeszcze ${wallet.missingToday} dobrych odpowiedzi i dostajesz ${RULES.dayCoins} monet za dzisiaj.` }));
-  } else if (gained === 0) {
-    lines.push(el('p', { text: 'Dzisiejsze monety za naukę już masz. Dobry test może dać jeszcze premię.' }));
-  }
+  if (round.fast > 0) lines.push(el('p', { text: `Za szybko kliknięte odpowiedzi: ${round.fast}. Takie się nie liczą – najpierw przeczytaj pytanie.` }));
+  if (!round.counts) lines.push(el('p', { text: ROUND_NOTES[round.reason](round) }));
+  else if (gained === 0) lines.push(el('p', { text: 'Dzisiejsze monety za naukę już masz. Więcej dostaniesz za test na 90% przed sprawdzianem.' }));
   lines.push(el('p', { class: 'muted', text: `W skarbonce: 🪙 ${wallet.balance}` }));
   return el('section', { class: 'reward-box' }, lines);
 }
 
 export function rulesList() {
   return el('ul', { class: 'rules' }, [
-    el('li', { text: `🪙 ${RULES.dayCoins} monet za dzień nauki (min. ${RULES.dayMinCorrect} dobrych odpowiedzi tego dnia)` }),
-    el('li', { text: `📝 +${RULES.testGoodCoins} za test na ${RULES.testGoodPercent}% lub więcej, +${RULES.testGreatCoins} za ${RULES.testGreatPercent}% (liczy się najlepszy test dnia)` }),
-    el('li', { text: `🔥 +${RULES.weekCoins} za ${RULES.weekGoalDays} dni nauki w jednym tygodniu` }),
+    el('li', { text: `🪙 ${RULES.dayCoins} monet za dzień nauki, najwyżej ${RULES.weekMaxDays} dni w tygodniu. Dzień się liczy, gdy zrobisz rundę z co najmniej ${RULES.roundMinAnswers} pytań na ${RULES.roundMinPercent}% lub więcej.` }),
+    el('li', { text: `📝 ${RULES.weekTestPool} monet tygodniowo za sprawdziany, dzielone po równo na każdy z nich. Połowę dostajesz za test na ${RULES.readyPercent}%, drugą połowę za taki sam wynik innego dnia.` }),
+    el('li', { text: '📅 Gdy zbliża się sprawdzian, monety są tylko za naukę do niego.' }),
+    el('li', { text: '🐢 Strzelanie nic nie daje: odpowiedzi kliknięte bez czytania się nie liczą.' }),
   ]);
 }
 
-export function historyList(state) {
-  const items = historyOf(state).slice(0, MAX_HISTORY);
+/** Lista nadchodzących sprawdzianów z monetami do zdobycia. */
+export function testsList(wallet) {
+  return el('ul', { class: 'history' }, wallet.tests.map((test) => {
+    const earned = test.steps.slice(0, test.readyDays.length).reduce((total, coins) => total + coins, 0);
+    return el('li', {}, [
+      el('span', { class: 'muted', text: testDayLabel(test.testDate).split(' · ')[0] }),
+      el('span', { text: `${test.label} · ${test.readyDays.length}/${test.steps.length}` }),
+      el('span', { class: 'coins-plus', text: `${earned}/${test.share}` }),
+    ]);
+  }));
+}
+
+export function historyList(state, calendar = []) {
+  const items = historyOf(state, calendar).slice(0, MAX_HISTORY);
   if (items.length === 0) return el('p', { class: 'muted', text: 'Jeszcze nic. Pierwsze monety po pierwszym dniu nauki!' });
   return el('ul', { class: 'history' }, items.map((item) => el('li', {}, [
     el('span', { class: 'muted', text: formatDay(item.day) }),
@@ -107,11 +125,11 @@ export function openRewards(root, storage, child, onBack) {
 
   function render() {
     const state = loadRewards(storage, child);
-    const wallet = walletOf(state);
+    const wallet = loadWallet(storage, child);
     const pendingIds = new Set(pendingOf(state).map((request) => request.rewardId));
     const handleRequest = (reward) => {
       try {
-        saveRewards(storage, child, requestReward(loadRewards(storage, child), reward.id));
+        saveRewards(storage, child, requestReward(loadRewards(storage, child), reward.id, new Date(), calendarOf(child)));
         notice = `Prośba o „${reward.name}” poszła do taty!`;
       } catch (error) {
         notice = error.message;
@@ -132,10 +150,11 @@ export function openRewards(root, storage, child, onBack) {
       ...(notice ? [el('p', { class: 'notice', text: notice })] : []),
       el('h2', { text: 'Nagrody' }),
       el('ul', { class: 'reward-list' }, rewards.map((reward) => rewardCard(reward, wallet, pendingIds.has(reward.id), handleRequest))),
+      ...(wallet.tests.length > 0 ? [el('h2', { text: 'Monety za sprawdziany' }), testsList(wallet)] : []),
       el('h2', { text: 'Jak zdobywać monety' }),
       rulesList(),
       el('h2', { text: 'Historia' }),
-      historyList(state),
+      historyList(state, calendarOf(child)),
       el('p', { class: 'muted sync-line', text: syncText(storage, child) }),
     ]);
   }
