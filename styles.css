@@ -205,3 +205,4 @@ tr.is-test td { background: var(--warn-bg); font-weight: 600; }
 .reward-edit .text-input { font-size: 1rem; min-height: 48px; text-align: left; }
 .price-input { text-align: right !important; width: 8em; }
 .reward-edit li > .text-input:first-child { grid-column: 1 / -1; }
+a.topic-card { text-decoration: none; color: inherit; }

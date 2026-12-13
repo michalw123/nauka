@@ -15,7 +15,7 @@
 
       const requested = new URLSearchParams(location.search).get('kto');
       const child = requested in CHILDREN ? requested : 'natan';
-      const back = document.referrer ? () => history.back() : null;
+      const back = () => { window.location.href = `../${child}/`; };
       openRewards(document.getElementById('app'), window.localStorage, child, back);
     </script>
   </body>

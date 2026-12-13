@@ -25,6 +25,7 @@ let root;
 let storage;
 let subjects;
 let child = null;
+let hubUrl = null;
 let currentStage = STAGE_PICK;
 
 /** Pasek skarbonki (tylko gdy aplikacja wie, czyja jest). */
@@ -126,7 +127,7 @@ function goHome(subject) {
     onTest: () => startSession(subject, 'test', 'all'),
     onParent: () => goParent(subject),
     topBar: topBar(() => goHome(subject)),
-    ...(subjects.length > 1 ? { onBack: goSubjects } : {}),
+    ...(subjects.length > 1 ? { onBack: goSubjects } : hubUrl ? { onBack: () => { window.location.href = hubUrl; } } : {}),
     ...(subject.notes ? { onNotes: () => showNotes(root, { notes: subject.notes, onHome: () => goHome(subject) }) } : {}),
   });
 }
@@ -139,9 +140,11 @@ function goSubjects() {
  * Uruchamia aplikację. Przy jednym przedmiocie pomija ekran wyboru przedmiotu.
  * Przedmiot może mieć notes (ściągę) – wtedy na ekranie startowym pojawia się do niej przycisk.
  * appChild ('natan' / 'oliwia'): czyja to aplikacja – wtedy działa skarbonka z monetami.
+ * appHubUrl: adres strony dziecka z listą przedmiotów (przycisk powrotu przy jednym przedmiocie).
  */
-export function startApp(appRoot, appStorage, appSubjects, appChild = null) {
+export function startApp(appRoot, appStorage, appSubjects, appChild = null, appHubUrl = null) {
   root = appRoot;
+  hubUrl = appHubUrl;
   child = appChild;
   storage = appStorage;
   subjects = appSubjects;

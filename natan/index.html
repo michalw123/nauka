@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Natan – nauka</title>
+    <link rel="stylesheet" href="../styles.css">
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { showSubjects } from '../js/ui/subject-view.js';
+      import { walletBar } from '../js/ui/rewards-view.js';
+      import { syncChild } from '../js/logic/rewards-sync.js';
+      import { SUBJECTS } from '../js/data/subjects.js';
+      const pages = {'english3': 'angielski-unit3', 'english': 'angielski-unit2', 'nature': 'przyroda', 'math': 'matematyka'};
+      showSubjects(document.getElementById('app'), {
+        title: 'Natan – nauka',
+        subjects: SUBJECTS,
+        onPick: (subject) => { window.location.href = `${pages[subject.id]}/`; },
+        topBar: walletBar(window.localStorage, 'natan', () => { window.location.href = '../skarbonka/?kto=natan'; }),
+      });
+      syncChild(window.localStorage, 'natan');
+    </script>
+  </body>
+</html>

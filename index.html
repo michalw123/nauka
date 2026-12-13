@@ -4,11 +4,22 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>Trening przed sprawdzianem</title>
+    <title>Nauka</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
     <main id="app"></main>
-    <script type="module" src="js/main.js"></script>
+    <script type="module">
+      import { el, show } from './js/ui/dom.js';
+
+      const card = (href, icon, name) => el('a', { class: 'topic-card subject-card', href }, [
+        el('span', { class: 'topic-icon', text: icon }),
+        el('span', { class: 'topic-label', text: name }),
+      ]);
+      show(document.getElementById('app'), [
+        el('header', { class: 'hero' }, [el('h1', { text: 'Nauka' }), el('p', { text: 'Kto się dzisiaj uczy?' })]),
+        el('section', { class: 'stack' }, [card('natan/', '🎮', 'Natan'), card('oliwia/', '🎨', 'Oliwia')]),
+      ]);
+    </script>
   </body>
 </html>
