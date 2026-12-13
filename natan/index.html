@@ -15,7 +15,7 @@
       import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
       import { SUBJECTS } from '../js/data/subjects.js';
       if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
-      const pages = {'english3': 'angielski-unit3', 'english': 'angielski-unit2', 'nature': 'przyroda', 'math': 'matematyka'};
+      const pages = {'narnia': 'polski-narnia', 'muldiv': 'matematyka-mnozenie-dzielenie', 'english3': 'angielski-unit3', 'english': 'angielski-unit2', 'nature': 'przyroda', 'math': 'matematyka'};
       showSubjects(document.getElementById('app'), {
         title: 'Natan – nauka',
         subjects: SUBJECTS,

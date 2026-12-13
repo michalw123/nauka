@@ -1,5 +1,7 @@
 import { ALL_QUESTIONS, TOPICS } from './all-questions.js';
 import { MATH_QUESTIONS, MATH_TOPICS } from './math-questions.js';
+import { MULDIV_QUESTIONS, MULDIV_TOPICS } from './muldiv-questions.js';
+import { NARNIA_QUESTIONS, NARNIA_TOPICS } from './narnia-questions.js';
 import { NATURE_LAND_QUESTIONS } from './nature-land-questions.js';
 import { NATURE_LIFE_QUESTIONS } from './nature-life-questions.js';
 import { NATURE_MATTER_QUESTIONS } from './nature-matter-questions.js';
@@ -17,6 +19,22 @@ const NATURE_TOPICS = [
 ];
 
 export const SUBJECTS = [
+  {
+    id: 'narnia',
+    label: 'Polski – Opowieści z Narnii',
+    icon: '🦁',
+    description: 'Lew, czarownica i stara szafa: bohaterowie, wydarzenia, autor',
+    topics: NARNIA_TOPICS,
+    questions: NARNIA_QUESTIONS,
+  },
+  {
+    id: 'muldiv',
+    label: 'Matematyka – mnożenie i dzielenie',
+    icon: '➗',
+    description: 'W pamięci, z zerami, po kawałku i zadania tekstowe',
+    topics: MULDIV_TOPICS,
+    questions: MULDIV_QUESTIONS,
+  },
   {
     id: 'english3',
     label: 'Angielski – Unit 3',

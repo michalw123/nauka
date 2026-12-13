@@ -15,10 +15,11 @@
       import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
 
       if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
-      const pages = { angles: 'katy', africa: 'afryka' };
+      const pages = { percent: 'procenty', angles: 'katy', africa: 'afryka' };
       showSubjects(document.getElementById('app'), {
         title: 'Oliwia – nauka',
         subjects: [
+          { id: 'percent', icon: '💯', label: 'Matematyka – procenty', description: 'Powtórzenie do egzaminu: procent z liczby, podwyżki, obniżki, zadania' },
           { id: 'angles', icon: '📐', label: 'Matematyka – kąty', description: 'Własności kątów, trójkąty, czworokąty i zadania z literami' },
           { id: 'africa', icon: '🌍', label: 'Geografia – mapa Afryki', description: '25 punktów na mapie: nauka i test' },
         ],
