@@ -31,5 +31,10 @@ export function makeTopic(topic, hint) {
     }));
   }
 
-  return { pick, write, classify };
+  /** Zajmuje numer usuniętego pytania, żeby id kolejnych się nie zmieniły (statystyki dziecka są po id). */
+  function skip() {
+    nextId('removed');
+  }
+
+  return { pick, write, classify, skip };
 }

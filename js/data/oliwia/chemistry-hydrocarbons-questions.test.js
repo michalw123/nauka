@@ -30,6 +30,15 @@ describe('chemistry subject', () => {
     }
   });
 
+  it('keeps the ids of questions after the removed ones, so the stats stay with the right question', () => {
+    const cycleIds = questions.filter((question) => question.topic === 'ch-cycle').map((question) => question.id);
+    assert.deepEqual(cycleIds, [
+      'ch-cycle-pick-1', 'ch-cycle-pick-2', 'ch-cycle-pick-3', 'ch-cycle-pick-4',
+      'ch-cycle-write-6', 'ch-cycle-write-7', 'ch-cycle-write-8',
+    ]);
+    assert.ok(questions.every((question) => question !== undefined && !/diament/i.test(question.text)));
+  });
+
   it('accepts every listed form of a typed answer and rejects a wrong one', () => {
     const distillation = questions.find((question) => question.type === 'type' && question.answers.includes('mazut'));
     assert.equal(checkAnswer(distillation, 'Mazut.').isCorrect, true);

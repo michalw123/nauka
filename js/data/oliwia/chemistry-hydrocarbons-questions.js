@@ -35,7 +35,7 @@ const STRUCTURE = [
   structure.pick('Ile wiązań tworzy atom węgla w związkach organicznych?', '4', ['2', '3', '1']),
   structure.pick('Jaką wartościowość ma węgiel w związkach organicznych?', 'IV', ['II', 'I', 'III']),
   structure.pick('Jak mogą łączyć się atomy węgla w cząsteczkach węglowodorów?', 'w łańcuchy proste, rozgałęzione lub pierścienie', ['tylko w łańcuchy proste', 'tylko w pierścienie', 'nie łączą się ze sobą, tylko z wodorem']),
-  structure.pick('Cząsteczka C₄H₈ z podręcznika ma budowę…', 'w formie pierścienia', ['łańcucha prostego', 'łańcucha rozgałęzionego', 'kulistą bez wiązań']),
+  structure.pick('Na rysunku w podręczniku cząsteczka C₄H₈ ma budowę…', 'w formie pierścienia', ['łańcucha prostego', 'łańcucha rozgałęzionego', 'kulistą bez wiązań']),
   structure.pick('Ile atomów węgla ma cząsteczka C₄H₁₀?', '4', ['10', '14', '2']),
   structure.write('Atom węgla w związkach organicznych zawsze tworzy … wiązania (wpisz liczbę)', ['4', 'cztery']),
   structure.write('Łańcuch węglowy może być prosty albo…', ['rozgałęziony']),
@@ -82,16 +82,18 @@ const DISTILL = [
   distill.write('Ropę rozdziela się w kolumnie…', ['destylacyjnej', 'destylacyjna']),
 ];
 
-const CYCLE = [
+const CYCLE_PICKS = [
   cycle.pick('W jakim procesie rośliny pochłaniają tlenek węgla(IV)?', 'fotosynteza', ['oddychanie', 'spalanie', 'wietrzenie']),
   cycle.pick('Jak zwierzęta pobierają węgiel?', 'wraz z pożywieniem', ['z powietrza w fotosyntezie', 'ze skał', 'z wody morskiej']),
   cycle.pick('Które procesy oddają tlenek węgla(IV) do atmosfery?', 'oddychanie, spalanie paliw, wybuchy wulkanów', ['fotosynteza i pobieranie pokarmu', 'tylko rozkład szczątków', 'tylko wietrzenie skał']),
   cycle.pick('Obieg węgla to…', 'ciągły cykl przemian węgla i jego związków', ['jednorazowe spalenie węgla', 'wydobycie węgla z kopalni', 'przemiana węgla w diament']),
-  cycle.pick('Czym są diament, grafit, grafen i fulereny?', 'odmianami węgla pierwiastkowego', ['związkami organicznymi', 'rodzajami ropy naftowej', 'solami węgla']),
+];
+cycle.skip(); // usunięte 13.12: odmiany węgla (ramka „Dla dociekliwych”)
+const CYCLE = [
+  ...CYCLE_PICKS,
   cycle.write('Rośliny pochłaniają tlenek węgla(IV) w procesie…', ['fotosyntezy', 'fotosynteza']),
   cycle.write('Węgiel trafia do gleby w wyniku … szczątków roślin i zwierząt', ['rozkładu', 'rozkład']),
   cycle.write('Spalanie, transport i przemysł oddają do atmosfery tlenek węgla(…)', ['IV', '4']),
-  cycle.write('Oszlifowane diamenty to…', ['brylanty', 'brylant']),
 ];
 
 const CHEM_QUESTIONS = [...ORGANIC, ...STRUCTURE, ...FUELS, ...DISTILL, ...CYCLE];
