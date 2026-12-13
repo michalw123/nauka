@@ -18,9 +18,9 @@ export function coinsText(coins) {
   return `${coins} ${coins === 1 ? 'moneta' : isFew ? 'monety' : 'monet'}`;
 }
 
+/** Monety za naukę dziś i w tym tygodniu, np. „dziś 20/25 · tydzień 70/125”. */
 export function todayText(wallet) {
-  if (wallet.isLearningDay) return 'dziś zaliczone ✅';
-  return 'dziś jeszcze bez monet';
+  return `dziś ${wallet.todayCoins}/${wallet.dayMax}${wallet.todayCoins >= wallet.dayMax ? ' ✅' : ''} · tydzień ${wallet.weekCoins}/${wallet.weekMax}`;
 }
 
 /** Krótka informacja, czy monety są zapisane w GitHubie. */
@@ -39,7 +39,7 @@ export function walletBar(storage, child, onOpen) {
     const wallet = loadWallet(storage, child);
     bar.replaceChildren(
       el('span', { class: 'wallet-coins', text: `🪙 ${wallet.balance}` }),
-      el('span', { class: 'wallet-detail', text: `${todayText(wallet)} · tydzień ${wallet.weekDays}/${wallet.weekGoal} dni` }),
+      el('span', { class: 'wallet-detail', text: todayText(wallet) }),
       el('span', { class: 'wallet-open', text: 'Nagrody ›' }),
     );
   };
@@ -50,10 +50,14 @@ export function walletBar(storage, child, onOpen) {
 }
 
 const ROUND_NOTES = {
-  short: () => `Do monet liczy się runda z co najmniej ${RULES.roundMinAnswers} pytań.`,
   accuracy: (round) => `Do monet liczy się runda z wynikiem od ${RULES.roundMinPercent}%. ${round.fast > 0 ? 'Bez szybkich kliknięć wyszło' : 'Teraz było'} ${round.percent}% – spróbuj jeszcze raz, spokojnie.`,
-  focus: () => 'Teraz monety są za naukę do nadchodzących sprawdzianów. Ta runda to dobra powtórka, ale bez monet.',
+  focus: () => `Za ${RULES.windowDays} dni lub szybciej masz sprawdzian, więc teraz monety są za naukę do niego. Ta runda to dobra powtórka, ale bez monet.`,
 };
+
+function limitNote(wallet) {
+  if (wallet.weekCoins >= wallet.weekMax) return `W tym tygodniu masz już wszystkie ${wallet.weekMax} monet za naukę. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
+  return `Dzisiejsze ${wallet.dayMax} monet za naukę już masz. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
+}
 
 /** Ramka z monetami na ekranie wyniku rundy. */
 export function roundRewardBox({ gained, wallet, round }) {
@@ -61,27 +65,30 @@ export function roundRewardBox({ gained, wallet, round }) {
   if (gained > 0) lines.push(el('p', { class: 'reward-gained', text: `+${coinsText(gained)}! 🎉` }));
   if (round.fast > 0) lines.push(el('p', { text: `Za szybko kliknięte odpowiedzi: ${round.fast}. Takie się nie liczą – najpierw przeczytaj pytanie.` }));
   if (!round.counts) lines.push(el('p', { text: ROUND_NOTES[round.reason](round) }));
-  else if (gained === 0) lines.push(el('p', { text: 'Dzisiejsze monety za naukę już masz. Więcej dostaniesz za test na 90% przed sprawdzianem.' }));
+  else if (gained === 0) lines.push(el('p', { text: limitNote(wallet) }));
   lines.push(el('p', { class: 'muted', text: `W skarbonce: 🪙 ${wallet.balance}` }));
   return el('section', { class: 'reward-box' }, lines);
 }
 
 export function rulesList() {
   return el('ul', { class: 'rules' }, [
-    el('li', { text: `🪙 ${RULES.dayCoins} monet za dzień nauki, najwyżej ${RULES.weekMaxDays} dni w tygodniu. Dzień się liczy, gdy zrobisz rundę z co najmniej ${RULES.roundMinAnswers} pytań na ${RULES.roundMinPercent}% lub więcej.` }),
-    el('li', { text: `📝 ${RULES.weekTestPool} monet tygodniowo za sprawdziany, dzielone po równo na każdy z nich. Połowę dostajesz za test na ${RULES.readyPercent}%, drugą połowę za taki sam wynik innego dnia.` }),
-    el('li', { text: '📅 Gdy zbliża się sprawdzian, monety są tylko za naukę do niego.' }),
+    el('li', { text: `🪙 Za każde pytanie w rundzie zrobionej na ${RULES.roundMinPercent}% lub więcej dostajesz ${String(RULES.coinsPerQuestion).replace('.', ',')} monety. Najwyżej ${RULES.dayMaxCoins} dziennie i ${RULES.weekMaxCoins} w tygodniu.` }),
+    el('li', { text: `📝 Każdy sprawdzian i kartkówka z testem w apce: ${RULES.testSteps * RULES.testStepCoins} monet. ${RULES.testStepCoins} za test (${RULES.testMinAnswers} pytań) na ${RULES.readyPercent}%, drugie ${RULES.testStepCoins} za taki wynik innego dnia – w ciągu ${RULES.windowDays} dni przed sprawdzianem.` }),
+    el('li', { text: `📅 Gdy do sprawdzianu zostało ${RULES.windowDays} dni lub mniej, monety za naukę są tylko za przedmioty z tym sprawdzianem.` }),
+    el('li', { text: `⏰ Test doszedł w ostatniej chwili (mniej niż ${RULES.lateDays} dni przed sprawdzianem)? Oba testy na ${RULES.readyPercent}% możesz zrobić jednego dnia.` }),
     el('li', { text: '🐢 Strzelanie nic nie daje: odpowiedzi kliknięte bez czytania się nie liczą.' }),
+    el('li', { text: '🔒 Zdobyte monety zostają na zawsze.' }),
   ]);
 }
 
 /** Lista nadchodzących sprawdzianów z monetami do zdobycia. */
 export function testsList(wallet) {
   return el('ul', { class: 'history' }, wallet.tests.map((test) => {
-    const earned = test.steps.slice(0, test.readyDays.length).reduce((total, coins) => total + coins, 0);
+    const earned = test.steps.filter((_, step) => test.readyDays[step]).reduce((total, coins) => total + coins, 0);
+    const done = test.readyDays.filter(Boolean).length;
     return el('li', {}, [
       el('span', { class: 'muted', text: testDayLabel(test.testDate).split(' · ')[0] }),
-      el('span', { text: `${test.label} · ${test.readyDays.length}/${test.steps.length}` }),
+      el('span', { text: `${test.label} · ${done}/${test.steps.length}` }),
       el('span', { class: 'coins-plus', text: `${earned}/${test.share}` }),
     ]);
   }));
@@ -145,7 +152,7 @@ export function openRewards(root, storage, child, onBack) {
         el('h1', { text: `🐷 Skarbonka${name ? ` – ${name}` : ''}` }),
         el('p', { class: 'score', text: `🪙 ${wallet.balance}` }),
         ...(wallet.reserved > 0 ? [el('p', { class: 'muted', text: `w tym ${wallet.reserved} czeka na zgodę taty` })] : []),
-        el('p', { text: `${todayText(wallet)} · w tym tygodniu ${wallet.weekDays}/${wallet.weekGoal} dni nauki` }),
+        el('p', { text: `Za naukę: ${todayText(wallet)}` }),
       ]),
       ...(notice ? [el('p', { class: 'notice', text: notice })] : []),
       el('h2', { text: 'Nagrody' }),

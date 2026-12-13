@@ -31,9 +31,9 @@ describe('child calendar with librus', () => {
 
   it('matches real app subjects to librus entries of both children', () => {
     const oliwia = childCalendar(storageWithFile(), 'oliwia', today);
-    assert.equal(testDateOf(oliwia.calendar, 'percent'), '2026-12-18');
+    assert.equal(testDateOf(oliwia.calendar, 'percent'), '2026-12-16');
     assert.equal(testDateOf(oliwia.calendar, 'chem-hydrocarbons'), '2026-12-15');
-    assert.deepEqual(oliwia.notices.map((notice) => notice.status), ['practice', 'missing']);
+    assert.deepEqual(oliwia.notices.map((notice) => notice.status), ['missing']);
 
     const natan = childCalendar(storageWithFile(), 'natan', today);
     assert.equal(testDateOf(natan.calendar, 'muldiv'), '2026-12-17');
@@ -48,11 +48,12 @@ describe('child calendar with librus', () => {
 });
 
 describe('coins with the librus calendar', () => {
-  it('splits the week pool only between tests that have an app subject', () => {
+  it('makes every test with an app subject worth 60 and a test without one worth nothing', () => {
     const tests = loadWallet(storageWithFile(), 'oliwia', today).tests;
     assert.deepEqual(tests.map((test) => [test.id, test.testDate, test.share]), [
-      ['chem-hydrocarbons', '2026-12-15', 62],
-      ['percent', '2026-12-18', 62],
+      ['chem-hydrocarbons', '2026-12-15', 60],
+      ['percent', '2026-12-16', 60],
+      ['percent', '2026-12-18', 60],
     ]);
   });
 
@@ -63,11 +64,9 @@ describe('coins with the librus calendar', () => {
     assert.equal(round('percent').round.counts, true);
   });
 
-  it('does not let a quiz or a test without an app subject block coins for other subjects', () => {
+  it('does not let a test without an app subject block coins for other subjects', () => {
     const afterTests = new Date(2026, 11, 19, 12);
-    const quiz = { id: 'lb-quiz', date: '2026-12-21', kind: 'kartkowka', kindLabel: 'Kartkówka', subject: 'Matematyka', lesson: null, scope: 'Procenty' };
-    const storage = storageWithFile({ ...FIXTURE, children: { oliwia: [...FIXTURE.children.oliwia, quiz] } });
-    const result = recordRound(storage, 'oliwia', { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'angles' }, afterTests);
+    const result = recordRound(storageWithFile(), 'oliwia', { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'angles' }, afterTests);
     assert.equal(result.round.counts, true);
   });
 });

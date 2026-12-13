@@ -36,6 +36,16 @@ describe('librus calendar download', () => {
     assert.equal(loadLibrusFile(storage).children.oliwia.length, 4);
   });
 
+  it('remembers the day each entry was first seen, also on later downloads', async () => {
+    const storage = makeStorage();
+    await refreshLibrusFile(storage, fakeGitHub().fetchImpl, new Date(2026, 11, 13));
+    const later = { ...FIXTURE, children: { ...FIXTURE.children, natan: [...FIXTURE.children.natan, { id: 'lb-new', date: '2026-12-18', kind: 'kartkowka', subject: 'Matematyka', lesson: null, scope: '' }] } };
+    assert.equal(await refreshLibrusFile(storage, fakeGitHub({ body: later }).fetchImpl, new Date(2026, 11, 17)), true);
+    const seen = Object.fromEntries(loadLibrusFile(storage).children.natan.map((entry) => [entry.id, entry.seenOn]));
+    assert.equal(seen['lb-3f9a1c2e'], '2026-12-13');
+    assert.equal(seen['lb-new'], '2026-12-17');
+  });
+
   it('reports no change when the file is the same as last time', async () => {
     const storage = makeStorage();
     await refreshLibrusFile(storage, fakeGitHub().fetchImpl);

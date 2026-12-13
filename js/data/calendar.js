@@ -14,7 +14,7 @@ export const CALENDAR = {
     { id: 'math', page: 'matematyka', label: 'Matematyka – mnożenie do 100' },
   ],
   oliwia: [
-    { id: 'chem-hydrocarbons', page: 'chemia-weglowodory', label: 'Chemia – naturalne źródła węglowodorów', testDate: '2026-12-15', librus: { subject: 'Chemia', keywords: ['węglowodor'] } },
+    { id: 'chem-hydrocarbons', page: 'chemia-weglowodory', label: 'Chemia – naturalne źródła węglowodorów', testDate: '2026-12-15', addedOn: '2026-12-13', librus: { subject: 'Chemia', keywords: ['węglowodor'] } },
     { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', testDate: '2026-12-17', librus: { subject: 'Matematyka', keywords: ['procent'] } },
     { id: 'angles', page: 'matematyka-katy', label: 'Matematyka – kąty', librus: { subject: 'Matematyka', keywords: ['kąt'] } },
     { id: 'africa', page: 'geografia-afryka', label: 'Geografia – mapa Afryki', librus: { subject: 'Geografia', keywords: ['afryk'] } },

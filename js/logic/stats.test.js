@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { countHints, scoreSession, sessionsOfSubject, summarizeSessions } from './stats.js';
+import { countHints, lastRoundByTopic, scoreSession, sessionsOfSubject, summarizeSessions } from './stats.js';
 
 function answer(questionId, topic, isCorrect, given = 'x') {
   return { questionId, topic, isCorrect, given };
@@ -97,5 +97,25 @@ describe('summarizeSessions', () => {
     assert.equal(empty.totalAnswers, 0);
     assert.deepEqual(empty.mistakes, []);
     assert.deepEqual(empty.byTopic, {});
+  });
+});
+
+describe('lastRoundByTopic', () => {
+  const answer = (isCorrect) => ({ questionId: 'q', topic: 'pc-of', isCorrect });
+  const round = (mode, topic, results, plannedCount = results.length) => ({ mode, topic, plannedCount, answers: results.map(answer) });
+
+  it('shows the score of the last finished practice round of a topic', () => {
+    const result = lastRoundByTopic([round('practice', 'pc-of', [true, false]), round('practice', 'pc-of', [true, true, true, false])]);
+    assert.deepEqual(result['pc-of'], { correct: 3, total: 4 });
+  });
+
+  it('ignores a round left in the middle, a test and a mixed round', () => {
+    const result = lastRoundByTopic([
+      round('practice', 'pc-of', [true, true]),
+      round('practice', 'pc-of', [false], 10),
+      round('test', 'all', [false, false]),
+    ]);
+    assert.deepEqual(result['pc-of'], { correct: 2, total: 2 });
+    assert.equal(lastRoundByTopic([round('practice', 'pc-of', [false], 10)])['pc-of'], undefined);
   });
 });

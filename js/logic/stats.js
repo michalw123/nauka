@@ -18,6 +18,24 @@ export function sessionsOfSubject(sessions, subjectId) {
   return sessions.filter((session) => (session.subject ?? FIRST_SUBJECT) === subjectId);
 }
 
+/** Runda dokończona do ostatniego pytania (stare zapisy bez plannedCount uznajemy za dokończone). */
+function isCompleted(session) {
+  return session.plannedCount === undefined || session.answers.length >= session.plannedCount;
+}
+
+/**
+ * Wynik ostatniej ukończonej rundy ćwiczeń z każdego tematu (sesje od najstarszej): { [topicId]: { correct, total } }.
+ * Przerwane rundy, mieszanka i test się nie liczą.
+ */
+export function lastRoundByTopic(sessions) {
+  const result = {};
+  for (const session of sessions.filter((item) => item.mode === 'practice' && isCompleted(item) && item.answers.length > 0)) {
+    const { correct, total } = scoreSession(session);
+    result[session.topic] = { correct, total };
+  }
+  return result;
+}
+
 /** Ile razy w tych odpowiedziach użyto przycisku podpowiedzi. */
 export function countHints(answers) {
   return answers.filter((answer) => answer.hasUsedHint).length;

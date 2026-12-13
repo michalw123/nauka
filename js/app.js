@@ -11,7 +11,7 @@ import { RULES } from './logic/rewards.js';
 import { recordRound } from './logic/rewards-store.js';
 import { syncChild } from './logic/rewards-sync.js';
 import { loadSessions, saveSession } from './logic/session-store.js';
-import { sessionsOfSubject, summarizeSessions } from './logic/stats.js';
+import { lastRoundByTopic, sessionsOfSubject, summarizeSessions } from './logic/stats.js';
 import { showHome } from './ui/home-view.js';
 import { showNotes } from './ui/notes-view.js';
 import { showParent } from './ui/parent-view.js';
@@ -117,10 +117,11 @@ function goParent(subject) {
 }
 
 function goHome(subject) {
-  const summary = summarizeSessions(loadSubjectSessions(subject));
+  const sessions = loadSubjectSessions(subject);
+  const summary = summarizeSessions(sessions);
   showHome(root, {
     subject,
-    summary,
+    lastRounds: lastRoundByTopic(sessions),
     mistakeCount: pickMistakes(subject.questions, summary.lastResults).length,
     stage: currentStage,
     onStageChange: (stage) => {

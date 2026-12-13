@@ -31,20 +31,29 @@ describe('librus calendar file', () => {
 });
 
 describe('applying librus to the app calendar', () => {
-  it('moves the test date of a matched subject and counts a new test only from a coin kind', () => {
+  it('makes every matched quiz or test a separate test of the subject and shows the nearest date', () => {
     const { calendar } = applyLibrus(CALENDAR, parseCalendarFile(FIXTURE).children.oliwia, today);
-    assert.equal(calendar.find((item) => item.id === 'percent').testDate, '2026-12-18');
+    const percent = calendar.find((item) => item.id === 'percent');
+    assert.equal(percent.testDate, '2026-12-16');
+    assert.deepEqual(percent.tests.map((test) => test.testDate), ['2026-12-16', '2026-12-18']);
     assert.equal(calendar.find((item) => item.id === 'chem').testDate, '2026-12-15');
     assert.equal(calendar.find((item) => item.id === 'angles').testDate, undefined);
   });
 
-  it('lists a quiz to practice and a test with no app subject as notices', () => {
-    const { notices } = applyLibrus(CALENDAR, parseCalendarFile(FIXTURE).children.oliwia, today);
+  it('lists a test with no app subject and an other kind of entry as notices', () => {
+    const other = entry({ date: '2026-12-17', kind: 'inne', kindLabel: 'Inne', subject: 'Matematyka', scope: 'procenty – konkurs' });
+    const { notices } = applyLibrus(CALENDAR, [...parseCalendarFile(FIXTURE).children.oliwia, other], today);
     assert.deepEqual(notices.map((notice) => [notice.date, notice.status, notice.subjectId ?? null]), [
-      ['2026-12-16', 'practice', 'percent'],
+      ['2026-12-17', 'practice', 'percent'],
       ['2026-12-19', 'missing', null],
     ]);
-    assert.equal(notices[0].kindLabel, 'Kartkówka');
+  });
+
+  it('knows a test is in the app from the later of adding it and first seeing the entry', () => {
+    const calendar = [{ ...CALENDAR[0], addedOn: '2026-12-10' }];
+    const seen = (seenOn) => applyLibrus(calendar, [entry({ date: '2026-12-18', kind: 'kartkowka', subject: 'Matematyka', scope: 'procenty', seenOn })], today);
+    assert.equal(seen('2026-12-17').calendar[0].tests[0].availableOn, '2026-12-17');
+    assert.equal(seen('2026-12-05').calendar[0].tests[0].availableOn, '2026-12-10');
   });
 
   it('shows homework as a deadline and skips entries from before today', () => {

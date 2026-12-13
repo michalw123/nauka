@@ -1,6 +1,7 @@
 import { ALL_TOPICS, MISTAKES, STAGE_PICK, STAGE_WRITE } from '../logic/build-session.js';
 import { el, show } from './dom.js';
 
+/** result: wynik ostatniej ukończonej rundy ćwiczeń z tematu ({ correct, total }) albo brak. */
 function topicCard(topic, result, onPractice) {
   const percent = result ? `${Math.round((result.correct / result.total) * 100)}%` : 'nowe';
   return el('button', { class: 'topic-card', onClick: () => onPractice(topic.id) }, [
@@ -25,13 +26,13 @@ function stageSwitch(stage, onStageChange) {
 
 /**
  * Ekran startowy jednego przedmiotu.
- * props: { subject, summary, mistakeCount, stage, onStageChange(stage),
+ * props: { subject, lastRounds, mistakeCount, stage, onStageChange(stage),
  *          onPractice(topicId), onTest(), onParent(), onBack()?, onNotes()?, topBar? }
  * topBar: pasek skarbonki nad nagłówkiem.
  * onBack: powrót do listy przedmiotów; onNotes: otwiera ściągę – oba tylko, gdy podane.
  */
 export function showHome(root, props) {
-  const { subject, summary, mistakeCount, stage, onStageChange, onPractice, onTest, onParent, onBack, onNotes, topBar } = props;
+  const { subject, lastRounds, mistakeCount, stage, onStageChange, onPractice, onTest, onParent, onBack, onNotes, topBar } = props;
   const mistakesButton = el('button', {
     class: 'button button-warn',
     text: `Powtórz moje błędy (${mistakeCount})`,
@@ -53,7 +54,7 @@ export function showHome(root, props) {
     el('h2', { text: 'Ćwiczenia – wybierz etap i temat' }),
     stageSwitch(stage, onStageChange),
     el('section', { class: 'topic-grid' }, [
-      ...subject.topics.map((topic) => topicCard(topic, summary.byTopic[topic.id], onPractice)),
+      ...subject.topics.map((topic) => topicCard(topic, lastRounds[topic.id], onPractice)),
       el('button', { class: 'topic-card', onClick: () => onPractice(ALL_TOPICS) }, [
         el('span', { class: 'topic-icon', text: '🎲' }),
         el('span', { class: 'topic-label', text: 'Wszystko po trochu' }),

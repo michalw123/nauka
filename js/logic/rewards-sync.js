@@ -4,6 +4,7 @@
  * to suma wpisów; listę nagród bierzemy z nowszej wersji.
  */
 import { loadRewards, saveRewards } from './rewards-store.js';
+import { awardKey } from './test-awards.js';
 
 const CONFIG_KEY = 'skarbonka-github';
 const STATUS_PREFIX = 'skarbonka-sync-';
@@ -49,7 +50,7 @@ const KEYS = {
   redeemed: (entry) => `${entry.at}|${entry.rewardId}`,
   requests: (entry) => `${entry.at}|${entry.rewardId}`,
   rejected: (entry) => entry.at,
-  awards: (entry) => `${entry.subjectId}|${entry.step}`,
+  awards: awardKey,
 };
 
 function union(first = [], second = [], keyOf) {

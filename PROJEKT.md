@@ -45,8 +45,9 @@ js/ui/                     widoki (DOM budowany funkcją el() z js/ui/dom.js)
 Najważniejsze moduły:
 
 - `js/data/natan/subjects.js` – przedmioty Natana (`SUBJECTS`): `{ id, label, icon, description, topics, questions }`.
-- `js/data/calendar.js` – **kalendarz sprawdzianów** obojga dzieci: `{ id, page, label, testDate?, librus? }`. Tu dopisuje się nowe sprawdziany. Przedmiot bez `testDate` jest „już za nami”. Daty z Librusa nadpisują `testDate` (sekcja „Kalendarz z Librusa”).
-- `js/logic/rewards.js` – zasady monet (`RULES`) i cała logika skarbonki.
+- `js/data/calendar.js` – **kalendarz sprawdzianów** obojga dzieci: `{ id, page, label, testDate?, addedOn?, librus? }`. Tu dopisuje się nowe sprawdziany. Przedmiot bez `testDate` jest „już za nami”. Daty z Librusa nadpisują `testDate` (sekcja „Kalendarz z Librusa”).
+- `js/logic/reward-rules.js` – zasady monet (`RULES`, stare `LEGACY_RULES`).
+- `js/logic/rewards.js` – skarbonka: saldo, nagrody, premie. Monety za naukę w `learning-coins.js`, raty za sprawdziany w `test-awards.js`.
 - `js/logic/rewards-store.js` – zapis/odczyt skarbonki w `localStorage` (`skarbonka-<dziecko>`), `recordRound`.
 - `js/logic/rewards-sync.js` – synchronizacja z GitHubem (`nauka-dane`).
 - `js/logic/upcoming.js` – podział na „Nadchodzące” i „Już za nami”, etykiety dni.
@@ -65,25 +66,26 @@ Każdy temat musi mieć pytania obu typów (etap I – wybieram, etap II – wpi
 { id, topic, type: 'type', prompt, text, answers: ['…'], hint, rule? }
 ```
 
-Pomocnicy: `makeTopic` (`nature-builders.js`: `pick`, `write`, `classify`) dla pytań opisowych, `makeNumberTopic` (`number-builders.js`: `ask(text, wynik, rozwiązanie, typoweBłędy)`) dla rachunkowych – tworzy od razu wersję do wyboru i do wpisania. `check-answer.js` ignoruje wielkość liter, polskie znaki i kropkę na końcu.
+Pomocnicy: `makeTopic` (`nature-builders.js`: `pick`, `write`, `classify`, `skip` – zajmuje numer usuniętego pytania, żeby id dalszych się nie zmieniły) dla pytań opisowych, `makeNumberTopic` (`number-builders.js`: `ask(text, wynik, rozwiązanie, typoweBłędy)`) dla rachunkowych – tworzy od razu wersję do wyboru i do wpisania. `check-answer.js` ignoruje wielkość liter, polskie znaki i kropkę na końcu.
 
 ### Jak dodać nowy test
 
 1. Plik `js/data/<dziecko>/<nazwa>-questions.js` z tematami i pytaniami.
 2. Natan: dopisać przedmiot do `SUBJECTS` w `subjects.js` i stworzyć `natan/<slug>/index.html` (kopia istniejącej podstrony ze zmienionym `id`). Oliwia: wyeksportować obiekt przedmiotu, stworzyć `oliwia/<slug>/index.html` i dopisać kartę w `oliwia/index.html`.
-3. Dopisać wpis w `js/data/calendar.js` z `page`, `testDate` i `librus: { subject, keywords }` (przedmiot jak w Librusie, słowa z zakresu).
+3. Dopisać wpis w `js/data/calendar.js` z `page`, `testDate`, `addedOn` (dzień dodania testu – reguła spóźnionych materiałów) i `librus: { subject, keywords }` (przedmiot jak w Librusie, słowa z zakresu).
 4. `npm test`.
 
-## Skarbonka – zasady (RULES w rewards.js)
+## Skarbonka – zasady (RULES w reward-rules.js)
 
-Cel: równowartość karnetu Fortnite (500 monet) w dwa tygodnie, czyli ok. 100 zł miesięcznie na dziecko. Tydzień (pon–ndz) daje najwyżej 250 monet.
+Wariant „A” – decyzje Michała z 13.12.2026, obowiązuje od pon 14.12.2026 (`RULES.newRulesFrom`). Test akceptacyjny z przykładem tygodnia: `js/logic/rewards-acceptance.test.js`.
 
-- **Regularność, do 125:** 25 monet za dzień nauki, najwyżej 5 dni w tygodniu.
-- **Dzień nauki** = co najmniej jedna runda z min. 10 pytań i celnością min. 70%.
+- **Nauka, do 25 dziennie i 125 tygodniowo (pon–ndz):** 2,5 monety za każde pytanie w ukończonej rundzie (ćwiczenia, mieszanka, test) z celnością min. 70%. Suma dnia zaokrąglona w dół.
 - **Odpowiedź z wyboru kliknięta w mniej niż 1,2 s** nie liczy się jako dobra (strzelanie).
-- **Gdy są nadchodzące sprawdziany, monety są tylko za naukę do nich** (flaga `focus` zapisywana przy rundzie).
-- **Sprawdziany, do 125:** pula dzielona po równo na sprawdziany z danego tygodnia. Część za sprawdzian w dwóch ratach: test (20 pytań) na 90% w dwóch różnych dniach, najpóźniej w dniu sprawdzianu.
-- **Zdobyte monety nigdy nie maleją:** raty zapisują się na stałe w `state.awards` z kwotą z dnia zdobycia. Dodanie sprawdzianu do tygodnia zmienia tylko raty jeszcze niezdobyte.
+- **Okno 7 dni:** od `testDate − 7` do `testDate`. Gdy dziś jest w oknie jakiegoś sprawdzianu z testem w apce, monety za naukę są tylko za przedmioty z takim sprawdzianem (flaga `focus` zapisywana przy rundzie). Bez sprawdzianu w najbliższych 7 dniach liczy się każda nauka.
+- **Sprawdziany i kartkówki (też odpytywanie, dyktando, test) z testem w apce:** 60 monet = 2 raty po 30. Rata = pełny test (20 pytań) na min. 90% w oknie, każda w innym dniu. Bez puli i bez dzielenia. Przedmiot może mieć kilka sprawdzianów (każdy wpis z Librusa osobno); wynik idzie do najbliższego. Wpis bez testu w apce i `praca` – 0 monet.
+- **Spóźnione materiały:** test w apce mniej niż 2 dni przed sprawdzianem (`addedOn` w `calendar.js` albo `seenOn` – dzień, w którym telefon pierwszy raz zobaczył wpis z Librusa) → obie raty mogą być jednego dnia.
+- **Zdobyte monety nigdy nie maleją:** raty zapisują się na stałe w `state.awards` z kwotą z dnia zdobycia (stare raty bez `testDate` przypisują się do najbliższego sprawdzianu przedmiotu). Dni nauki sprzed 14.12 liczą się po staremu (`LEGACY_RULES`: 25 za dzień z rundą od 10 pytań, najwyżej 5 dni).
+- **Kafelek tematu** pokazuje wynik ostatniej ukończonej rundy ćwiczeń z tego tematu; pełne statystyki są na stronie rodzica.
 - **Nagrody:** dziecko stuka „Chcę odebrać” (monety się rezerwują), rodzic zatwierdza albo odrzuca na swojej stronie. Dzieci nie mają PIN-u. Domyślne: lody 60, pizza 150, kino/basen 300, karnet Fortnite (Natan) / kosmetyki (Oliwia) 500.
 - **Premie i kary** dodaje rodzic ręcznie.
 
@@ -92,14 +94,14 @@ Stan skarbonki (`localStorage`, klucz `skarbonka-<dziecko>`, ten sam kształt w 
 ```js
 { rewards: [{ id, name, price }], settingsAt,
   activity: [{ day, at, kind: 'practice'|'test', correct, total, label, subjectId, focus, fast }],
-  awards:   [{ at, day, subjectId, step, coins, label }],
+  awards:   [{ at, day, subjectId, testDate, step, coins, label }],   // testDate od 14.12.2026
   bonuses:  [{ at, coins, reason }],
   requests: [{ at, rewardId, name, price }],
   redeemed: [{ at, approvedAt, rewardId, name, price }],
   rejected: [{ at }] }
 ```
 
-Saldo liczy się zawsze od nowa z tych list (`walletOf`), więc zmiana `RULES` działa wstecz na dni nauki – tylko `awards` są zamrożone.
+Saldo liczy się zawsze od nowa z tych list (`walletOf`). Zmiana `RULES` działa na dni od `newRulesFrom`; przy kolejnej zmianie zasad trzeba zamrozić stare dni tak samo (przesunąć `newRulesFrom`, stare zasady do `LEGACY_RULES`), żeby nikt nie stracił monet.
 
 ## Zapis w GitHubie
 
@@ -122,7 +124,8 @@ Ustalone z Hermesem 13.12.2026. Discord odpada jako źródło danych.
 - Skrypt Librusa na PC Michała (Hermes, `E:\program\librus`, poza tym repo) codziennie ok. 16:05 nadpisuje `nauka-dane/kalendarz.json`: sprawdziany i terminy obojga dzieci od dziś do +28 dni. Format: `E:\OBSY_MW\Projekty\Nauka\Kontrakt kalendarz.json.md`.
 - **Apka ten plik tylko czyta** (`js/logic/librus-sync.js`, tym samym tokenem co skarbonka) i trzyma ostatnią wersję w `localStorage` pod `nauka-kalendarz` (`librus-store.js`). Bez pliku, tokenu albo internetu działa na samym `calendar.js`. `version` > 1 → plik ignorowany.
 - Dopasowanie (`librus-calendar.js`): przedmiot w `calendar.js` ma `librus: { subject, keywords }`; wpis pasuje, gdy przedmiot jest ten sam (bez wielkości liter i polskich znaków), a w `scope` jest jedno ze słów. Data z Librusa ma pierwszeństwo przed `testDate`.
-- Do monet liczą się tylko dopasowane `sprawdzian` i `test`. Kartkówka itp. do przedmiotu z apki → karta „Poćwicz w teście”; wpis bez testu w apce → „Brak testu – poproś tatę” (nie dzieli puli); `praca` → „Termin”, bez monet.
+- Do monet liczą się dopasowane `sprawdzian`, `kartkowka`, `test`, `odpytywanie`, `dyktando` (każdy wpis to osobny sprawdzian, patrz Skarbonka). `inne` do przedmiotu z apki → karta „Poćwicz w teście”; wpis bez testu w apce → „Brak testu – poproś tatę”; `praca` → „Termin”, bez monet.
+- Przy pobraniu telefon dopisuje do wpisów `seenOn` (dzień pierwszego zobaczenia) – do reguły spóźnionych materiałów.
 - Pobieranie odpala się na stronie głównej dziecka (`js/ui/child-hub.js`) i na stronie rodzica.
 - Fixture do testów: `tests/fixtures/kalendarz.json`.
 

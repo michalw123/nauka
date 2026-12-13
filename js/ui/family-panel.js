@@ -108,13 +108,13 @@ export function openFamilyPanel(root, storage, pagesUrl) {
 
     return el('section', { class: 'child-panel' }, [
       el('h2', { text: `${CHILDREN[child].name} · 🪙 ${wallet.balance}` }),
-      el('p', { text: `${todayText(wallet)} · w tym tygodniu ${wallet.weekDays}/${wallet.weekGoal} dni nauki` }),
+      el('p', { text: `Za naukę: ${todayText(wallet)}` }),
       ...(requests.length > 0 ? [el('h3', { text: 'Prosi o nagrodę' }), el('ul', { class: 'reward-list' }, requests)] : []),
       ...(wallet.tests.length > 0 ? [details('Nadchodzące sprawdziany', [testsList(wallet)])] : []),
-      details('Ostatnie dni nauki', [el('p', { class: 'muted', text: '✅ dzień zaliczony do monet, ➖ nie (za mało pytań, celność poniżej 70% albo nie ten przedmiot).' }), statsTable(state)]),
+      details('Ostatnie dni nauki', [el('p', { class: 'muted', text: `✅ dzień dał monety za naukę, ➖ nie (celność poniżej ${RULES.roundMinPercent}%, nie ten przedmiot albo limit tygodnia).` }), statsTable(state)]),
       details('Premia lub kara', [el('section', { class: 'stack' }, [bonusCoins, bonusReason, el('button', { class: 'button', text: 'Zapisz', onClick: giveBonus })])]),
       details('Nagrody i ceny', [
-        el('p', { class: 'muted', text: `Tydzień daje najwyżej ${RULES.dayCoins * RULES.weekMaxDays + RULES.weekTestPool} monet: ${RULES.dayCoins * RULES.weekMaxDays} za regularność i ${RULES.weekTestPool} za sprawdziany.` }),
+        el('p', { class: 'muted', text: `Za naukę tydzień daje najwyżej ${RULES.weekMaxCoins} monet, a każdy sprawdzian lub kartkówka z testem w apce dodatkowo ${RULES.testSteps * RULES.testStepCoins}.` }),
         el('ul', { class: 'reward-edit' }, rows.map(({ reward, nameInput, priceInput }) => el('li', {}, [
           nameInput,
           priceInput,

@@ -3,11 +3,11 @@
  * Format: E:\OBSY_MW\Projekty\Nauka\Kontrakt kalendarz.json.md.
  */
 import { normalizeText } from './normalize-text.js';
-import { dayKey } from './rewards.js';
+import { dayKey } from './days.js';
 
 export const CALENDAR_FILE_VERSION = 1;
-// Tylko te rodzaje dzielą pulę monet i zawężają monety do nauki do nich (decyzja Michała, 13.12.2026).
-const COIN_KINDS = ['sprawdzian', 'test'];
+// Te rodzaje, gdy mają test w apce, dają raty i „skupienie” (nowe zasady monet, 13.12.2026). „inne” i „praca” – nie.
+const COIN_KINDS = ['sprawdzian', 'kartkowka', 'test', 'odpytywanie', 'dyktando'];
 const DEADLINE_KIND = 'praca';
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -60,21 +60,27 @@ function byNearest(entries, todayKey) {
   return [...coming, ...past];
 }
 
+/** Od kiedy sprawdzian jest w apce: późniejsza z dat – dodania testu (addedOn) i pierwszego zobaczenia wpisu (seenOn). */
+function availableOn(subject, entry) {
+  const dates = [subject.addedOn, entry.seenOn].filter(Boolean).sort();
+  return dates.at(-1);
+}
+
 /**
  * Łączy kalendarz apki (calendar.js) z wpisami z Librusa.
- * Sprawdzian albo test dopasowany do przedmiotu ustawia jego testDate (najbliższy od dziś, inaczej ostatni miniony) –
- * data z Librusa ma pierwszeństwo. Pozostałe wpisy od dziś to notices: { id, date, kindLabel, subject, scope, status, subjectId? },
- * status: 'practice' (np. kartkówka, w apce jest test do poćwiczenia), 'missing' (brak testu), 'deadline' (termin pracy).
+ * Każdy wpis rodzaju z COIN_KINDS dopasowany do przedmiotu to osobny sprawdzian w tests: [{ testDate, availableOn }];
+ * testDate przedmiotu = najbliższy od dziś (inaczej ostatni miniony) – data z Librusa ma pierwszeństwo przed calendar.js.
+ * Pozostałe wpisy od dziś to notices: { id, date, kindLabel, subject, scope, status, subjectId? },
+ * status: 'practice' (inny rodzaj, w apce jest test do poćwiczenia), 'missing' (brak testu), 'deadline' (termin pracy).
  */
 export function applyLibrus(calendar, entries, today = new Date()) {
   const todayKey = dayKey(today);
-  const testDates = new Map();
+  const tests = new Map();
   const notices = [];
   for (const entry of byNearest(entries, todayKey)) {
     const subject = calendar.find((item) => matchesSubject(item, entry));
-    const isCoinTest = subject && COIN_KINDS.includes(entry.kind) && !testDates.has(subject.id);
-    if (isCoinTest) {
-      testDates.set(subject.id, entry.date);
+    if (subject && COIN_KINDS.includes(entry.kind)) {
+      tests.set(subject.id, [...(tests.get(subject.id) ?? []), { testDate: entry.date, availableOn: availableOn(subject, entry) }]);
       continue;
     }
     if (entry.date < todayKey) continue;
@@ -82,7 +88,7 @@ export function applyLibrus(calendar, entries, today = new Date()) {
     else notices.push(noticeOf(entry, subject ? 'practice' : 'missing', subject));
   }
   return {
-    calendar: calendar.map((item) => (testDates.has(item.id) ? { ...item, testDate: testDates.get(item.id) } : item)),
+    calendar: calendar.map((item) => (tests.has(item.id) ? { ...item, testDate: tests.get(item.id)[0].testDate, tests: tests.get(item.id) } : item)),
     notices,
   };
 }
