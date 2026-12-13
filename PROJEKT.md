@@ -6,14 +6,14 @@ Stan na 13.12.2026. Ten plik opisuje całość rozwiązania, żeby dało się je
 
 Statyczna strona (GitHub Pages) z testami do nauki przed sprawdzianami, systemem monet za naukę („skarbonka”) i stroną rodzica. Bez builda, bez zależności: czysty HTML + CSS + moduły ES. Testy logiki uruchamia `node --test` (Node 20+).
 
-- Repozytorium z kodem: `michalw123/unit2-trener` (publiczne, gałąź `main`, Pages z katalogu głównego). Planowana zmiana nazwy na `nauka` – wszystkie ścieżki w kodzie są względne, więc nic nie trzeba poprawiać, zmienią się tylko adresy.
+- Repozytorium z kodem: `michalw123/nauka` (publiczne, gałąź `main`, Pages z katalogu głównego). Do 13.12.2026 nazywało się `unit2-trener`; stare adresy stron nie działają. Wszystkie ścieżki w kodzie są względne.
 - Repozytorium na dane: `michalw123/nauka-dane` (prywatne). Trzyma `natan.json` i `oliwia.json`. Do sprawdzenia, czy istnieje; jeśli nie, założyć puste prywatne.
 
 ## Adresy
 
 | Co | Adres |
 |---|---|
-| Wybór dziecka | `https://michalw123.github.io/unit2-trener/` |
+| Wybór dziecka | `https://michalw123.github.io/nauka/` |
 | Natan | `…/natan/` (podstrony: `polski-narnia/`, `matematyka-mnozenie-dzielenie/`, `angielski-unit3/`, `angielski-unit2/`, `przyroda/`, `matematyka/`) |
 | Oliwia | `…/oliwia/` (podstrony: `procenty/`, `katy/`, `afryka/`) |
 | Skarbonka dziecka | `…/skarbonka/?kto=natan` lub `?kto=oliwia` |
@@ -123,7 +123,7 @@ Bot „Librus” wrzuca w soboty o 12:00 na osobne kanały dzieci (`#natan-szko�
 
 ## Do zrobienia
 
-1. Zmienić nazwę repozytorium na `nauka` (ręcznie w ustawieniach GitHuba) i rozesłać nowe linki.
+1. Rozesłać dzieciom nowe linki (`…/nauka/natan/`, `…/nauka/oliwia/`).
 2. Token + połączenie telefonów (kroki wyżej), sprawdzić zapis na prawdziwym `nauka-dane`.
 3. Automat: GitHub Action (cron w sobotę po 12:00) pobiera wpisy bota z Discorda (token bota w sekretach repozytorium) i zapisuje je do `nauka-dane`. Otwarte pytanie: czy bot Librus jest własny (jest token), czy trzeba dodać drugiego bota tylko do odczytu.
 4. Sobotni mail do rodzica: sprawdziany na przyszły tydzień, do których test już jest, a do których trzeba zebrać materiały (zdjęcia podręcznika/zeszytu).
