@@ -35,7 +35,8 @@ export function parseCalendarFile(data) {
 function matchesSubject(calendarEntry, librusEntry) {
   const rule = calendarEntry.librus;
   if (!rule) return false;
-  const scope = normalizeText(librusEntry.scope);
+  // Librus bywa zapisany z podkreślnikiem zamiast spacji, np. „Powtórzenie do egzaminu_procenty”.
+  const scope = normalizeText(librusEntry.scope.replace(/_/g, ' '));
   return normalizeText(rule.subject) === normalizeText(librusEntry.subject)
     && rule.keywords.some((keyword) => scope.includes(normalizeText(keyword)));
 }

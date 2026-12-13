@@ -67,6 +67,12 @@ describe('applying librus to the app calendar', () => {
     assert.equal(applyLibrus(CALENDAR, tests.slice(0, 1), today).calendar[0].testDate, '2026-12-08');
   });
 
+  it('treats an underscore in the scope as a space', () => {
+    const calendar = [{ id: 'percent', label: 'Procenty', librus: { subject: 'Matematyka', keywords: ['egzaminu procenty'] } }];
+    const live = entry({ date: '2026-12-17', kind: 'test', subject: 'Matematyka', scope: 'Powtórzenie do egzaminu_procenty' });
+    assert.equal(applyLibrus(calendar, [live], today).calendar[0].testDate, '2026-12-17');
+  });
+
   it('does not match a subject when no keyword is in the scope', () => {
     const { calendar, notices } = applyLibrus(CALENDAR, [entry({ date: '2026-12-16', kind: 'test', subject: 'Matematyka', scope: 'Ułamki' })], today);
     assert.equal(calendar[0].testDate, '2026-12-17');
