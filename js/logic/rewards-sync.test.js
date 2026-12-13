@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { addActivity, addBonus, emptyState, walletOf } from './rewards.js';
+import { addActivity, addBonus, approveRequest, emptyState, pendingOf, requestReward, walletOf } from './rewards.js';
 import { loadRewards, saveRewards } from './rewards-store.js';
-import { mergeStates, saveSyncConfig, syncChild, loadSyncStatus } from './rewards-sync.js';
+import { adoptLinkToken, childLink, loadSyncConfig, loadSyncStatus, mergeStates, saveSyncConfig, syncChild } from './rewards-sync.js';
 
 function makeStorage() {
   const values = new Map();
@@ -44,12 +44,41 @@ describe('rewards sync', () => {
     assert.equal(merged.bonuses.length, 1);
   });
 
-  it('takes settings (PIN, rewards) from the newer version', () => {
-    const phone = { ...emptyState('natan'), pin: '1111', settingsAt: '2026-12-14T10:00:00.000Z' };
-    const remote = { ...emptyState('natan'), pin: '2222', settingsAt: '2026-12-14T12:00:00.000Z', rewards: [] };
-    assert.equal(mergeStates(phone, remote).pin, '2222');
+  it('takes the reward list from the newer version', () => {
+    const phone = { ...emptyState('natan'), settingsAt: '2026-12-14T10:00:00.000Z' };
+    const remote = { ...emptyState('natan'), settingsAt: '2026-12-14T12:00:00.000Z', rewards: [] };
     assert.deepEqual(mergeStates(phone, remote).rewards, []);
-    assert.equal(mergeStates(remote, phone).pin, '2222');
+    assert.deepEqual(mergeStates(remote, phone).rewards, []);
+  });
+
+  it('connects a child phone from the parent link but never overwrites the parent phone', () => {
+    const link = childLink('https://x.test/natan/', 'github_pat_A/b+c');
+    const hash = link.slice(link.indexOf('#'));
+    const kid = makeStorage();
+    assert.equal(adoptLinkToken(kid, hash), true);
+    assert.deepEqual(loadSyncConfig(kid), { repo: 'michalw123/nauka-dane', token: 'github_pat_A/b+c', role: 'dziecko' });
+    assert.equal(adoptLinkToken(kid, '#matematyka'), false);
+    const parent = makeStorage();
+    saveSyncConfig(parent, { repo: 'a/b', token: 't', role: 'rodzic' });
+    adoptLinkToken(parent, hash);
+    assert.equal(loadSyncConfig(parent).role, 'rodzic');
+  });
+
+  it('carries a reward request to the parent phone and the approval back', async () => {
+    const github = fakeGitHub();
+    const kid = makeStorage();
+    const parent = makeStorage();
+    for (const phone of [kid, parent]) saveSyncConfig(phone, { repo: 'a/b', token: 't' });
+    saveRewards(kid, 'natan', requestReward(addBonus(emptyState('natan'), 100, 'start'), 'sweets'));
+    await syncChild(kid, 'natan', github.fetchImpl);
+    await syncChild(parent, 'natan', github.fetchImpl);
+    const seen = loadRewards(parent, 'natan');
+    assert.equal(pendingOf(seen).length, 1);
+    saveRewards(parent, 'natan', approveRequest(seen, pendingOf(seen)[0].at));
+    await syncChild(parent, 'natan', github.fetchImpl);
+    await syncChild(kid, 'natan', github.fetchImpl);
+    assert.equal(walletOf(loadRewards(kid, 'natan')).balance, 40);
+    assert.equal(pendingOf(loadRewards(kid, 'natan')).length, 0);
   });
 
   it('does nothing without a token', async () => {
@@ -61,7 +90,7 @@ describe('rewards sync', () => {
     const github = fakeGitHub();
     const oldPhone = makeStorage();
     saveSyncConfig(oldPhone, { repo: 'a/b', token: 't' });
-    saveRewards(oldPhone, 'natan', addBonus({ ...emptyState('natan'), pin: '1234', settingsAt: '2026-12-14T10:00:00.000Z' }, 120, 'start'));
+    saveRewards(oldPhone, 'natan', addBonus(emptyState('natan'), 120, 'start'));
     assert.equal((await syncChild(oldPhone, 'natan', github.fetchImpl)).ok, true);
 
     const newPhone = makeStorage();
@@ -69,7 +98,6 @@ describe('rewards sync', () => {
     await syncChild(newPhone, 'natan', github.fetchImpl);
     const restored = loadRewards(newPhone, 'natan');
     assert.equal(walletOf(restored).balance, 120);
-    assert.equal(restored.pin, '1234');
   });
 
   it('keeps both phones changes and does not write when nothing changed', async () => {

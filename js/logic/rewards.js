@@ -33,11 +33,12 @@ const DEFAULT_REWARDS = {
 
 export function emptyState(child) {
   return {
-    pin: null,
     rewards: (DEFAULT_REWARDS[child] ?? COMMON_REWARDS).map((reward) => ({ ...reward })),
     activity: [],
     bonuses: [],
     redeemed: [],
+    requests: [],
+    rejected: [],
   };
 }
 
@@ -75,12 +76,14 @@ function testCoins(percent, rules) {
   return 0;
 }
 
-/** Podsumowanie dni: dobre odpowiedzi i najlepszy ukończony test. */
-function summarizeDays(activity, rules) {
+/** Podsumowanie dni (od najstarszych): rundy, odpowiedzi i najlepszy ukończony test. */
+export function summarizeDays(activity, rules = RULES) {
   const days = new Map();
   for (const entry of activity) {
-    const day = days.get(entry.day) ?? { day: entry.day, correct: 0, bestTestPercent: null };
+    const day = days.get(entry.day) ?? { day: entry.day, rounds: 0, correct: 0, total: 0, bestTestPercent: null };
+    day.rounds += 1;
     day.correct += entry.correct;
+    day.total += entry.total;
     if (entry.kind === 'test' && entry.total >= rules.testMinAnswers) {
       day.bestTestPercent = Math.max(day.bestTestPercent ?? 0, percentOf(entry.correct, entry.total));
     }
@@ -116,12 +119,19 @@ function sum(items, pick) {
   return items.reduce((total, item) => total + pick(item), 0);
 }
 
-/** Stan skarbonki na dziś: saldo, postęp dnia i tygodnia. */
+/** Prośby o nagrodę, na które rodzic jeszcze nie odpowiedział. */
+export function pendingOf(state) {
+  const answered = new Set([...state.redeemed, ...state.rejected].map((item) => item.at));
+  return state.requests.filter((request) => !answered.has(request.at));
+}
+
+/** Stan skarbonki na dziś: saldo, monety do wydania, postęp dnia i tygodnia. */
 export function walletOf(state, today = new Date(), rules = RULES) {
   const earnings = computeEarnings(state.activity, rules);
   const balance = sum(earnings, (entry) => entry.coins)
     + sum(state.bonuses, (bonus) => bonus.coins)
     - sum(state.redeemed, (item) => item.price);
+  const reserved = sum(pendingOf(state), (request) => request.price);
 
   const todayKey = dayKey(today);
   const todaySummary = summarizeDays(state.activity, rules).find((day) => day.day === todayKey);
@@ -131,6 +141,8 @@ export function walletOf(state, today = new Date(), rules = RULES) {
 
   return {
     balance,
+    reserved,
+    available: balance - reserved,
     earnings,
     correctToday,
     isLearningDay: correctToday >= rules.dayMinCorrect,
@@ -141,15 +153,31 @@ export function walletOf(state, today = new Date(), rules = RULES) {
   };
 }
 
-/** Wymiana monet na nagrodę. Zwraca nowy stan albo rzuca błąd z komunikatem dla dziecka. */
-export function redeem(state, rewardId, pin, at = new Date()) {
+/** Dziecko prosi o nagrodę; monety czekają zarezerwowane na decyzję rodzica. */
+export function requestReward(state, rewardId, at = new Date()) {
   const reward = state.rewards.find((item) => item.id === rewardId);
   if (!reward) throw new Error('Nie ma takiej nagrody.');
-  if (!state.pin) throw new Error('Rodzic musi najpierw ustawić PIN.');
-  if (pin !== state.pin) throw new Error('Zły PIN.');
-  if (walletOf(state, at).balance < reward.price) throw new Error('Za mało monet.');
-  const entry = { at: at.toISOString(), rewardId, name: reward.name, price: reward.price };
-  return { ...state, redeemed: [...state.redeemed, entry] };
+  if (walletOf(state, at).available < reward.price) throw new Error('Za mało monet.');
+  const request = { at: at.toISOString(), rewardId, name: reward.name, price: reward.price };
+  return { ...state, requests: [...state.requests, request] };
+}
+
+function findPending(state, requestAt) {
+  const request = pendingOf(state).find((item) => item.at === requestAt);
+  if (!request) throw new Error('Nie ma takiej prośby.');
+  return request;
+}
+
+/** Rodzic zatwierdza prośbę: monety schodzą ze skarbonki. */
+export function approveRequest(state, requestAt, at = new Date()) {
+  const request = findPending(state, requestAt);
+  return { ...state, redeemed: [...state.redeemed, { ...request, approvedAt: at.toISOString() }] };
+}
+
+/** Rodzic odrzuca prośbę: monety wracają do wydania. */
+export function rejectRequest(state, requestAt) {
+  const request = findPending(state, requestAt);
+  return { ...state, rejected: [...state.rejected, { at: request.at }] };
 }
 
 /** Premia albo kara od rodzica (coins może być ujemne). */
@@ -162,7 +190,7 @@ export function historyOf(state, rules = RULES) {
   const items = [
     ...computeEarnings(state.activity, rules).map((entry) => ({ day: entry.day, order: 0, coins: entry.coins, text: entry.reason })),
     ...state.bonuses.map((bonus) => ({ day: dayKey(new Date(bonus.at)), order: 1, coins: bonus.coins, text: `Od rodzica: ${bonus.reason}` })),
-    ...state.redeemed.map((item) => ({ day: dayKey(new Date(item.at)), order: 2, coins: -item.price, text: `Nagroda: ${item.name}` })),
+    ...state.redeemed.map((item) => ({ day: dayKey(new Date(item.approvedAt ?? item.at)), order: 2, coins: -item.price, text: `Nagroda: ${item.name}` })),
   ];
   return items.sort((a, b) => b.day.localeCompare(a.day) || b.order - a.order);
 }

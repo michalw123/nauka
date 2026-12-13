@@ -1,13 +1,16 @@
 /**
  * Kopia skarbonki w prywatnym repozytorium GitHub (plik <dziecko>.json).
  * Wpisy (nauka, premie, nagrody) nigdy nie są usuwane, więc łączenie dwóch wersji
- * to suma wpisów; ustawienia (PIN, nagrody) bierzemy z nowszej wersji.
+ * to suma wpisów; listę nagród bierzemy z nowszej wersji.
  */
 import { loadRewards, saveRewards } from './rewards-store.js';
 
 const CONFIG_KEY = 'skarbonka-github';
 const STATUS_PREFIX = 'skarbonka-sync-';
-export const DEFAULT_REPO = 'michalw123/skarbonka-dane';
+export const DEFAULT_REPO = 'michalw123/nauka-dane';
+export const ROLE_PARENT = 'rodzic';
+export const ROLE_CHILD = 'dziecko';
+const LINK_PREFIX = '#polacz=';
 export const CHANGE_EVENT = 'skarbonka:zmiana';
 
 export function loadSyncConfig(storage) {
@@ -16,6 +19,20 @@ export function loadSyncConfig(storage) {
 
 export function saveSyncConfig(storage, config) {
   storage.setItem(CONFIG_KEY, JSON.stringify(config));
+}
+
+/** Link, którym rodzic raz łączy telefon dziecka z GitHubem. */
+export function childLink(pageUrl, token) {
+  return `${pageUrl}${LINK_PREFIX}${encodeURIComponent(token)}`;
+}
+
+/** Jeśli stronę otwarto linkiem od rodzica, zapisuje token (jako telefon dziecka) i zwraca true. */
+export function adoptLinkToken(storage, hash) {
+  if (!hash?.startsWith(LINK_PREFIX)) return false;
+  const token = decodeURIComponent(hash.slice(LINK_PREFIX.length));
+  if (!token) return false;
+  if (loadSyncConfig(storage)?.role !== ROLE_PARENT) saveSyncConfig(storage, { repo: DEFAULT_REPO, token, role: ROLE_CHILD });
+  return true;
 }
 
 export function loadSyncStatus(storage, child) {
@@ -30,6 +47,8 @@ const KEYS = {
   activity: (entry) => `${entry.at}|${entry.kind}|${entry.correct}|${entry.total}`,
   bonuses: (entry) => `${entry.at}|${entry.coins}|${entry.reason}`,
   redeemed: (entry) => `${entry.at}|${entry.rewardId}`,
+  requests: (entry) => `${entry.at}|${entry.rewardId}`,
+  rejected: (entry) => entry.at,
 };
 
 function union(first = [], second = [], keyOf) {
@@ -44,20 +63,20 @@ export function mergeStates(local, remote) {
   const newerSettings = (remote.settingsAt ?? '') > (local.settingsAt ?? '') ? remote : local;
   return {
     ...local,
-    pin: newerSettings.pin ?? local.pin ?? remote.pin ?? null,
     rewards: newerSettings.rewards ?? local.rewards,
     settingsAt: newerSettings.settingsAt ?? local.settingsAt ?? null,
     activity: union(local.activity, remote.activity, KEYS.activity),
     bonuses: union(local.bonuses, remote.bonuses, KEYS.bonuses),
     redeemed: union(local.redeemed, remote.redeemed, KEYS.redeemed),
+    requests: union(local.requests, remote.requests, KEYS.requests),
+    rejected: union(local.rejected, remote.rejected, KEYS.rejected),
   };
 }
 
 /** Czy dwie wersje mają te same wpisy i ustawienia (listy tylko rosną, więc wystarczą długości). */
 function sameContent(first, second) {
-  return ['activity', 'bonuses', 'redeemed'].every((list) => (first[list] ?? []).length === (second[list] ?? []).length)
+  return ['activity', 'bonuses', 'redeemed', 'requests', 'rejected'].every((list) => (first[list] ?? []).length === (second[list] ?? []).length)
     && (first.settingsAt ?? null) === (second.settingsAt ?? null)
-    && (first.pin ?? null) === (second.pin ?? null)
     && JSON.stringify(first.rewards) === JSON.stringify(second.rewards);
 }
 
@@ -76,7 +95,7 @@ function fromBase64(base64) {
 function errorText(status) {
   if (status === 401) return 'Zły albo wygasły token GitHub.';
   if (status === 403) return 'Token nie ma prawa zapisu do repozytorium.';
-  if (status === 404) return 'Nie widzę repozytorium – sprawdź nazwę i uprawnienia tokenu.';
+  if (status === 404) return 'Nie widzę repozytorium nauka-dane – sprawdź, czy istnieje i czy token ma do niego dostęp.';
   return `GitHub odpowiedział błędem ${status}.`;
 }
 

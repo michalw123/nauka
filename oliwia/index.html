@@ -12,8 +12,9 @@
     <script type="module">
       import { showSubjects } from '../js/ui/subject-view.js';
       import { walletBar } from '../js/ui/rewards-view.js';
-      import { syncChild } from '../js/logic/rewards-sync.js';
+      import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
 
+      if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
       const pages = { angles: 'katy', africa: 'afryka' };
       showSubjects(document.getElementById('app'), {
         title: 'Oliwia – nauka',

@@ -206,3 +206,10 @@ tr.is-test td { background: var(--warn-bg); font-weight: 600; }
 .price-input { text-align: right !important; width: 8em; }
 .reward-edit li > .text-input:first-child { grid-column: 1 / -1; }
 a.topic-card { text-decoration: none; color: inherit; }
+.pending { color: var(--warn); font-weight: 700; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.child-panel { margin-top: 20px; padding-top: 12px; border-top: 3px solid var(--line); display: grid; gap: 10px; }
+.fold { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.fold summary { font-weight: 700; cursor: pointer; }
+.fold[open] summary { margin-bottom: 10px; }
+.link-input { font-size: 0.8rem !important; text-align: left !important; }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { addActivity, addBonus, computeEarnings, emptyState, historyOf, redeem, walletOf, weekKey } from './rewards.js';
+import { addActivity, addBonus, approveRequest, computeEarnings, emptyState, historyOf, pendingOf, rejectRequest, requestReward, walletOf, weekKey } from './rewards.js';
 import { loadRewards, recordRound } from './rewards-store.js';
 
 function makeStorage() {
@@ -75,19 +75,27 @@ describe('rewards', () => {
     assert.ok(balance >= 450 && balance <= 550, `balance ${balance}`);
   });
 
-  it('redeems a reward only with the right PIN and enough coins', () => {
-    let state = { ...emptyState('natan'), pin: '1234' };
-    state = addBonus(state, 70, 'piątka z klasówki');
-    assert.throws(() => redeem(state, 'sweets', '0000'), /Zły PIN/);
-    assert.throws(() => redeem(state, 'pizza', '1234'), /Za mało monet/);
-    state = redeem(state, 'sweets', '1234');
-    assert.equal(walletOf(state).balance, 10);
-    assert.equal(historyOf(state)[0].coins, -60);
+  it('reserves coins for a requested reward until the parent answers', () => {
+    let state = addBonus(emptyState('natan'), 70, 'piątka z klasówki');
+    assert.throws(() => requestReward(state, 'pizza'), /Za mało monet/);
+    state = requestReward(state, 'sweets', at('2026-12-14'));
+    assert.equal(walletOf(state).balance, 70);
+    assert.equal(walletOf(state).available, 10);
+    assert.throws(() => requestReward(state, 'sweets', at('2026-12-14', 18)), /Za mało monet/);
+    assert.equal(pendingOf(state).length, 1);
   });
 
-  it('refuses redeeming before a PIN is set', () => {
-    const state = addBonus(emptyState('oliwia'), 100, 'start');
-    assert.throws(() => redeem(state, 'sweets', ''), /PIN/);
+  it('takes coins when the parent approves and gives them back on reject', () => {
+    const requested = requestReward(addBonus(emptyState('oliwia'), 70, 'start'), 'sweets', at('2026-12-14'));
+    const requestAt = pendingOf(requested)[0].at;
+    const approved = approveRequest(requested, requestAt, at('2026-12-15'));
+    assert.equal(walletOf(approved).balance, 10);
+    assert.equal(pendingOf(approved).length, 0);
+    assert.equal(historyOf(approved)[0].coins, -60);
+    assert.throws(() => approveRequest(approved, requestAt), /Nie ma takiej prośby/);
+    const rejected = rejectRequest(requested, requestAt);
+    assert.equal(walletOf(rejected).available, 70);
+    assert.equal(pendingOf(rejected).length, 0);
   });
 
   it('gives children their own main reward', () => {
