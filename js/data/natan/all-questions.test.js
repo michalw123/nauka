@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { checkAnswer } from '../logic/check-answer.js';
+import { checkAnswer } from '../../logic/check-answer.js';
+import { buildGapPair, withLongForm } from '../builders/question-builders.js';
 import { ALL_QUESTIONS, TOPICS } from './all-questions.js';
-import { buildGapPair, withLongForm } from './question-builders.js';
 
 const TEST_SIZE = 20;
 const topicIds = TOPICS.map((topic) => topic.id);

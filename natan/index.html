@@ -13,7 +13,7 @@
       import { showSubjects } from '../js/ui/subject-view.js';
       import { walletBar } from '../js/ui/rewards-view.js';
       import { adoptLinkToken, syncChild } from '../js/logic/rewards-sync.js';
-      import { SUBJECTS } from '../js/data/subjects.js';
+      import { SUBJECTS } from '../js/data/natan/subjects.js';
       import { withCalendar } from '../js/data/calendar.js';
       if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
       const subjects = withCalendar('natan', SUBJECTS);

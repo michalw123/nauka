@@ -1,4 +1,4 @@
-import { timeToWords } from '../logic/time-words.js';
+import { timeToWords } from '../../logic/time-words.js';
 
 const TIME_HINT =
   'past = po  •  to = za (do następnej godziny)  •  quarter = kwadrans  •  half past three = 3.30';

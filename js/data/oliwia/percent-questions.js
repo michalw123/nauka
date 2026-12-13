@@ -1,5 +1,5 @@
 // Matematyka kl. 8 – procenty, powtórzenie do egzaminu (test 17.12).
-import { formatNumber, makeNumberTopic } from './number-builders.js';
+import { formatNumber, makeNumberTopic } from '../builders/number-builders.js';
 
 // testCount: ile pytań z tematu trafia do testu (razem 20).
 const PERCENT_TOPICS = [

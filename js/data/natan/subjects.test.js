@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildHint } from '../logic/build-hint.js';
-import { STAGE_PICK, STAGE_WRITE, filterByStage } from '../logic/build-session.js';
-import { checkAnswer } from '../logic/check-answer.js';
-import { makeTopic } from './nature-builders.js';
+import { buildHint } from '../../logic/build-hint.js';
+import { STAGE_PICK, STAGE_WRITE, filterByStage } from '../../logic/build-session.js';
+import { checkAnswer } from '../../logic/check-answer.js';
+import { makeTopic } from '../builders/nature-builders.js';
 import { SUBJECTS } from './subjects.js';
 
 const TEST_SIZE = 20;

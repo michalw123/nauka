@@ -1,5 +1,5 @@
 // Matematyka – sprawdzian „Mnożenie i dzielenie” (zakres z Librusa, 17.12).
-import { makeNumberTopic } from './number-builders.js';
+import { makeNumberTopic } from '../builders/number-builders.js';
 
 // testCount: ile pytań z tematu trafia do testu (razem 20).
 export const MULDIV_TOPICS = [

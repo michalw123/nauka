@@ -1,4 +1,4 @@
-import { buildGapPair } from './question-builders.js';
+import { buildGapPair } from '../builders/question-builders.js';
 
 const NEGATIVE_FORMS = ["'m not", "isn't", "aren't"];
 const NEGATIVE_HINT = "I → 'm not  •  he / she / it → isn't  •  we / you / they → aren't";

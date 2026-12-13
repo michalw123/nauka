@@ -12,9 +12,9 @@ export const CALENDAR = {
     { id: 'math', page: 'matematyka', label: 'Matematyka – mnożenie do 100' },
   ],
   oliwia: [
-    { id: 'percent', page: 'procenty', label: 'Matematyka – procenty', testDate: '2026-12-17' },
-    { id: 'angles', page: 'katy', label: 'Matematyka – kąty' },
-    { id: 'africa', page: 'afryka', label: 'Geografia – mapa Afryki' },
+    { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', testDate: '2026-12-17' },
+    { id: 'angles', page: 'matematyka-katy', label: 'Matematyka – kąty' },
+    { id: 'africa', page: 'geografia-afryka', label: 'Geografia – mapa Afryki' },
   ],
 };
 

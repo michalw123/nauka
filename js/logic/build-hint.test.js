@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ALL_QUESTIONS } from '../data/all-questions.js';
+import { ALL_QUESTIONS } from '../data/natan/all-questions.js';
 import { buildHint } from './build-hint.js';
 
 describe('buildHint', () => {

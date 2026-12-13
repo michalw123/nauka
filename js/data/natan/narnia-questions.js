@@ -1,6 +1,6 @@
 // Język polski – test z lektury „Opowieści z Narnii. Lew, czarownica i stara szafa” (14.12).
 // Pytania z treści książki, bez materiałów od nauczyciela.
-import { makeTopic } from './nature-builders.js';
+import { makeTopic } from '../builders/nature-builders.js';
 
 // testCount: ile pytań z tematu trafia do testu (razem 20).
 export const NARNIA_TOPICS = [

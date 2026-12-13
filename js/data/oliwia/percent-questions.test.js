@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildHint } from '../logic/build-hint.js';
-import { STAGE_PICK, STAGE_WRITE, filterByStage } from '../logic/build-session.js';
-import { checkAnswer } from '../logic/check-answer.js';
-import { MULDIV_QUESTIONS } from './muldiv-questions.js';
-import { makeNumberTopic } from './number-builders.js';
+import { buildHint } from '../../logic/build-hint.js';
+import { STAGE_PICK, STAGE_WRITE, filterByStage } from '../../logic/build-session.js';
+import { checkAnswer } from '../../logic/check-answer.js';
+import { makeNumberTopic } from '../builders/number-builders.js';
+import { MULDIV_QUESTIONS } from '../natan/muldiv-questions.js';
 import { PERCENT_SUBJECT } from './percent-questions.js';
 
 describe('percent subject', () => {

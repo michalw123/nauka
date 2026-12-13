@@ -1,4 +1,4 @@
-import { makeAngleTopic } from './angle-builders.js';
+import { makeAngleTopic } from '../builders/angle-builders.js';
 
 const EQUATION_RULE = 'Oznacz najmniejszy kąt literą, zapisz pozostałe za jej pomocą i ułóż równanie z sumą kątów.';
 const STRAIGHT_RULE = 'Kąty po jednej stronie prostej mają razem 180° – dodaj wszystkie wyrażenia i przyrównaj do 180°.';

@@ -1,4 +1,4 @@
-import { makeAngleTopic } from './angle-builders.js';
+import { makeAngleTopic } from '../builders/angle-builders.js';
 
 const TRIANGLE_KINDS = ['ostrokątny', 'prostokątny', 'rozwartokątny'];
 const SUM_RULE = 'Suma miar kątów trójkąta to 180°.';

@@ -1,4 +1,4 @@
-import { buildWordQuestions } from './question-builders.js';
+import { buildWordQuestions } from '../builders/question-builders.js';
 import { ADJECTIVES, CLOTHES, PHRASES } from './word-lists.js';
 
 // [temat, zdanie z luką, poprawne słowo, błędne słowo]

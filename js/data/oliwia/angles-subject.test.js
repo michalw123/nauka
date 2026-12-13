@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { STAGE_PICK, STAGE_WRITE, filterByStage } from '../logic/build-session.js';
-import { layoutFigure } from '../logic/figure-geometry.js';
+import { STAGE_PICK, STAGE_WRITE, filterByStage } from '../../logic/build-session.js';
+import { layoutFigure } from '../../logic/figure-geometry.js';
+import { SUBJECTS } from '../natan/subjects.js';
 import { ANGLES_SUBJECT } from './angles-subject.js';
-import { SUBJECTS } from './subjects.js';
 
 const TEST_SIZE = 20;
 const { topics, questions, notes } = ANGLES_SUBJECT;

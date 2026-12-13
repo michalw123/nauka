@@ -1,4 +1,4 @@
-import { makeAngleTopic } from './angle-builders.js';
+import { makeAngleTopic } from '../builders/angle-builders.js';
 
 const KIND_NAMES = ['ostry', 'prosty', 'rozwarty', 'półpełny', 'wklęsły', 'pełny'];
 const KIND_RULE = 'Ostry: mniej niż 90°. Prosty: 90°. Rozwarty: między 90° a 180°. Półpełny: 180°. Wklęsły: między 180° a 360°. Pełny: 360°.';

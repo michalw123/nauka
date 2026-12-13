@@ -1,4 +1,4 @@
-import { makeTopic } from './nature-builders.js';
+import { makeTopic } from '../builders/nature-builders.js';
 
 const matter = makeTopic(
   'matter',

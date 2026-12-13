@@ -1,6 +1,6 @@
 // Angielski – Unit 3 „Our things”. Zakres sprawdzianu: podręcznik str. 44–45 (My words, My grammar).
-import { makeTopic } from './nature-builders.js';
-import { buildGapPair, buildWordQuestions } from './question-builders.js';
+import { makeTopic } from '../builders/nature-builders.js';
+import { buildGapPair, buildWordQuestions } from '../builders/question-builders.js';
 
 // testCount: ile pytań z tematu trafia do testu (razem 20).
 export const UNIT3_TOPICS = [

@@ -15,11 +15,11 @@ Statyczna strona (GitHub Pages) z testami do nauki przed sprawdzianami, systemem
 |---|---|
 | Wybór dziecka | `https://michalw123.github.io/nauka/` |
 | Natan | `…/natan/` (podstrony: `polski-narnia/`, `matematyka-mnozenie-dzielenie/`, `angielski-unit3/`, `angielski-unit2/`, `przyroda/`, `matematyka/`) |
-| Oliwia | `…/oliwia/` (podstrony: `procenty/`, `katy/`, `afryka/`) |
+| Oliwia | `…/oliwia/` (podstrony: `matematyka-procenty/`, `matematyka-katy/`, `geografia-afryka/`) |
 | Skarbonka dziecka | `…/skarbonka/?kto=natan` lub `?kto=oliwia` |
 | Strona rodzica | `…/rodzic/` |
 
-Stare adresy `…/katy/` i `…/afryka/` przekierowują do `…/oliwia/…`.
+Podstrony nazywamy `przedmiot-temat`. Zmiana nazwy folderu nie rusza monet ani statystyk – w `localStorage` zapisuje się `id` przedmiotu, nie adres.
 
 ## Struktura plików
 
@@ -28,20 +28,23 @@ index.html                 wybór: Natan / Oliwia / Dla rodzica
 natan/index.html           lista przedmiotów Natana (hub)
 natan/<przedmiot>/         jedna strona = jeden przedmiot (startApp z jednym przedmiotem)
 oliwia/index.html          hub Oliwii (lista przedmiotów wpisana w pliku)
-oliwia/katy, procenty      przedmioty na wspólnym silniku
-oliwia/afryka/index.html   osobna, samodzielna mapa (własny kod w jednym pliku)
+oliwia/matematyka-*        przedmioty na wspólnym silniku
+oliwia/geografia-afryka/   osobna, samodzielna mapa (własny kod w jednym pliku)
 skarbonka/index.html       ekran monet i nagród dziecka
 rodzic/index.html          strona rodzica
 styles.css                 jeden arkusz dla wszystkiego poza mapą Afryki
 js/app.js                  silnik: ekran przedmiotu, ćwiczenia, test, wynik
-js/data/                   pytania i przedmioty
+js/data/calendar.js        kalendarz sprawdzianów obojga dzieci
+js/data/natan/             pytania i przedmioty Natana
+js/data/oliwia/            pytania i przedmioty Oliwii
+js/data/builders/          wspólne helpery do budowania pytań
 js/logic/                  czysta logika (z testami *.test.js)
 js/ui/                     widoki (DOM budowany funkcją el() z js/ui/dom.js)
 ```
 
 Najważniejsze moduły:
 
-- `js/data/subjects.js` – przedmioty Natana (`SUBJECTS`): `{ id, label, icon, description, topics, questions }`.
+- `js/data/natan/subjects.js` – przedmioty Natana (`SUBJECTS`): `{ id, label, icon, description, topics, questions }`.
 - `js/data/calendar.js` – **kalendarz sprawdzianów** obojga dzieci: `{ id, page, label, testDate? }`. Tu dopisuje się nowe sprawdziany. Przedmiot bez `testDate` jest „już za nami”.
 - `js/logic/rewards.js` – zasady monet (`RULES`) i cała logika skarbonki.
 - `js/logic/rewards-store.js` – zapis/odczyt skarbonki w `localStorage` (`skarbonka-<dziecko>`), `recordRound`.
@@ -66,7 +69,7 @@ Pomocnicy: `makeTopic` (`nature-builders.js`: `pick`, `write`, `classify`) dla p
 
 ### Jak dodać nowy test
 
-1. Plik `js/data/<nazwa>-questions.js` z tematami i pytaniami.
+1. Plik `js/data/<dziecko>/<nazwa>-questions.js` z tematami i pytaniami.
 2. Natan: dopisać przedmiot do `SUBJECTS` w `subjects.js` i stworzyć `natan/<slug>/index.html` (kopia istniejącej podstrony ze zmienionym `id`). Oliwia: wyeksportować obiekt przedmiotu, stworzyć `oliwia/<slug>/index.html` i dopisać kartę w `oliwia/index.html`.
 3. Dopisać wpis w `js/data/calendar.js` z `page` i `testDate`.
 4. `npm test`.
