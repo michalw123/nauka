@@ -1,5 +1,5 @@
 import { CALENDAR } from '../data/calendar.js';
-import { addActivity, dayKey, emptyState, isFocusSubject, judgeRound, walletOf } from './rewards.js';
+import { addActivity, dayKey, emptyState, isFocusSubject, judgeRound, settleAwards, walletOf } from './rewards.js';
 
 const PRICE_NOTE = /\s*\((do )?ok\. \d+ zł\)$/;
 
@@ -12,10 +12,15 @@ export function calendarOf(child) {
   return CALENDAR[child] ?? [];
 }
 
-/** Wczytuje skarbonkę dziecka; uzupełnia brakujące pola domyślnymi. */
-export function loadRewards(storage, child) {
+/**
+ * Wczytuje skarbonkę dziecka; uzupełnia brakujące pola domyślnymi.
+ * Przy okazji przyznaje na stałe zdobyte już raty za sprawdziany (patrz settleAwards).
+ */
+export function loadRewards(storage, child, calendar = calendarOf(child)) {
   const saved = JSON.parse(storage.getItem(keyOf(child)) ?? 'null');
-  const state = { ...emptyState(child), ...(saved ?? {}) };
+  const merged = { ...emptyState(child), ...(saved ?? {}) };
+  const state = settleAwards(merged, calendar);
+  if (state !== merged) storage.setItem(keyOf(child), JSON.stringify(state));
   // Starsze zapisy miały w nazwach nagród kwoty w złotych – nie pokazujemy ich.
   return { ...state, rewards: state.rewards.map((reward) => ({ ...reward, name: reward.name.replace(PRICE_NOTE, '') })) };
 }
@@ -34,9 +39,9 @@ export function loadWallet(storage, child, today = new Date()) {
  * Zwraca { gained, wallet, round: { counts, percent, reason, fast } }.
  */
 export function recordRound(storage, child, round, at = new Date(), calendar = calendarOf(child)) {
-  const before = loadRewards(storage, child);
+  const before = loadRewards(storage, child, calendar);
   const entry = { fast: 0, ...round, focus: isFocusSubject(calendar, round.subjectId, dayKey(at)) };
-  const after = addActivity(before, { at, ...entry });
+  const after = settleAwards(addActivity(before, { at, ...entry }), calendar, at);
   saveRewards(storage, child, after);
   const wallet = walletOf(after, at, calendar);
   return {

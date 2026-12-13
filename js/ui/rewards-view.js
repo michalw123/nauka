@@ -87,8 +87,8 @@ export function testsList(wallet) {
   }));
 }
 
-export function historyList(state, calendar = []) {
-  const items = historyOf(state, calendar).slice(0, MAX_HISTORY);
+export function historyList(state) {
+  const items = historyOf(state).slice(0, MAX_HISTORY);
   if (items.length === 0) return el('p', { class: 'muted', text: 'Jeszcze nic. Pierwsze monety po pierwszym dniu nauki!' });
   return el('ul', { class: 'history' }, items.map((item) => el('li', {}, [
     el('span', { class: 'muted', text: formatDay(item.day) }),
@@ -154,7 +154,7 @@ export function openRewards(root, storage, child, onBack) {
       el('h2', { text: 'Jak zdobywać monety' }),
       rulesList(),
       el('h2', { text: 'Historia' }),
-      historyList(state, calendarOf(child)),
+      historyList(state),
       el('p', { class: 'muted sync-line', text: syncText(storage, child) }),
     ]);
   }

@@ -81,6 +81,14 @@ describe('rewards sync', () => {
     assert.equal(pendingOf(loadRewards(kid, 'natan')).length, 0);
   });
 
+  it('keeps the higher amount when two versions hold the same test award', () => {
+    const award = (coins) => ({ at: '2026-12-14T16:00:00.000Z', day: '2026-12-14', subjectId: 'muldiv', step: 0, coins, label: 'x' });
+    const phone = { ...emptyState('natan'), awards: [award(63)] };
+    const remote = { ...emptyState('natan'), awards: [award(31)] };
+    assert.deepEqual(mergeStates(phone, remote).awards.map((item) => item.coins), [63]);
+    assert.deepEqual(mergeStates(remote, phone).awards.map((item) => item.coins), [63]);
+  });
+
   it('does nothing without a token', async () => {
     const result = await syncChild(makeStorage(), 'natan', async () => { throw new Error('no call'); });
     assert.deepEqual(result, { ok: false, error: null });

@@ -49,11 +49,22 @@ const KEYS = {
   redeemed: (entry) => `${entry.at}|${entry.rewardId}`,
   requests: (entry) => `${entry.at}|${entry.rewardId}`,
   rejected: (entry) => entry.at,
+  awards: (entry) => `${entry.subjectId}|${entry.step}`,
 };
 
 function union(first = [], second = [], keyOf) {
   const byKey = new Map();
   for (const entry of [...first, ...second]) byKey.set(keyOf(entry), entry);
+  return [...byKey.values()].sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/** Raty za sprawdziany: przy dwóch wersjach tej samej raty zostaje wyższa kwota, żeby monety nigdy nie malały. */
+function mergeAwards(first = [], second = []) {
+  const byKey = new Map();
+  for (const award of [...first, ...second]) {
+    const key = KEYS.awards(award);
+    if (!byKey.has(key) || award.coins > byKey.get(key).coins) byKey.set(key, award);
+  }
   return [...byKey.values()].sort((a, b) => a.at.localeCompare(b.at));
 }
 
@@ -70,12 +81,13 @@ export function mergeStates(local, remote) {
     redeemed: union(local.redeemed, remote.redeemed, KEYS.redeemed),
     requests: union(local.requests, remote.requests, KEYS.requests),
     rejected: union(local.rejected, remote.rejected, KEYS.rejected),
+    awards: mergeAwards(local.awards, remote.awards),
   };
 }
 
 /** Czy dwie wersje mają te same wpisy i ustawienia (listy tylko rosną, więc wystarczą długości). */
 function sameContent(first, second) {
-  return ['activity', 'bonuses', 'redeemed', 'requests', 'rejected'].every((list) => (first[list] ?? []).length === (second[list] ?? []).length)
+  return ['activity', 'bonuses', 'redeemed', 'requests', 'rejected', 'awards'].every((list) => (first[list] ?? []).length === (second[list] ?? []).length)
     && (first.settingsAt ?? null) === (second.settingsAt ?? null)
     && JSON.stringify(first.rewards) === JSON.stringify(second.rewards);
 }

@@ -1,5 +1,5 @@
 import { CHILDREN, RULES, addBonus, approveRequest, pendingOf, rejectRequest, summarizeDays } from '../logic/rewards.js';
-import { calendarOf, loadRewards, loadWallet, saveRewards } from '../logic/rewards-store.js';
+import { loadRewards, loadWallet, saveRewards } from '../logic/rewards-store.js';
 import { DEFAULT_REPO, ROLE_CHILD, ROLE_PARENT, childLink, loadSyncConfig, saveSyncConfig, syncChild } from '../logic/rewards-sync.js';
 import { el, show } from './dom.js';
 import { formatDay, historyList, rulesList, syncText, testsList, todayText } from './rewards-view.js';
@@ -122,7 +122,7 @@ export function openFamilyPanel(root, storage, pagesUrl) {
           el('button', { class: 'button', text: '+ Dodaj nagrodę', onClick: () => setRewards([...editedRewards(), { id: `r${Date.now()}`, name: '🎁 Nowa nagroda', price: 100 }], 'Dodano nagrodę – zmień nazwę i cenę, potem „Zapisz nagrody”.') }),
         ]),
       ]),
-      details('Historia monet', [historyList(state, calendarOf(child))]),
+      details('Historia monet', [historyList(state)]),
       details('Połącz telefon dziecka', [
         el('section', { class: 'stack' }, [
           el('button', { class: 'button', text: 'Kopiuj link', onClick: copyLink }),

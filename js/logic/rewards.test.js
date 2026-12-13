@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import {
   addActivity, addBonus, approveRequest, computeEarnings, emptyState, historyOf, isFocusSubject, judgeRound,
-  pendingOf, rejectRequest, requestReward, summarizeDays, testShares, walletOf, weekKey,
+  pendingOf, rejectRequest, requestReward, settleAwards, summarizeDays, testShares, walletOf, weekKey,
 } from './rewards.js';
 import { loadRewards, recordRound } from './rewards-store.js';
 
@@ -66,17 +66,17 @@ describe('rewards', () => {
   });
 
   it('splits the weekly test pool evenly between the tests of that week', () => {
-    assert.deepEqual(testShares([], TWO_TESTS).map((item) => [item.id, item.share, item.steps]), [['narnia', 62, [31, 31]], ['muldiv', 62, [31, 31]]]);
+    assert.deepEqual(testShares(emptyState('natan'), TWO_TESTS).map((item) => [item.id, item.share, item.steps]), [['narnia', 62, [31, 31]], ['muldiv', 62, [31, 31]]]);
     const four = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id, testDate: '2026-12-16' }));
-    assert.deepEqual(testShares([], four).map((item) => item.share), [31, 31, 31, 31]);
+    assert.deepEqual(testShares(emptyState('natan'), four).map((item) => item.share), [31, 31, 31, 31]);
     const one = [{ id: 'a', label: 'a', testDate: '2026-12-16' }, { id: 'b', label: 'b', testDate: '2026-12-22' }];
-    assert.deepEqual(testShares([], one).map((item) => item.steps), [[63, 62], [63, 62]]);
+    assert.deepEqual(testShares(emptyState('natan'), one).map((item) => item.steps), [[63, 62], [63, 62]]);
   });
 
   it('pays a test share in two parts, for a 90% test on two different days before the exam', () => {
     let state = test(emptyState('natan'), '2026-12-14', 'muldiv', 18);
     state = test(state, '2026-12-14', 'muldiv', 20);
-    const earned = () => computeEarnings(state.activity, TWO_TESTS).filter((entry) => entry.kind === 'test').map((entry) => entry.coins);
+    const earned = () => computeEarnings(settleAwards(state, TWO_TESTS)).filter((entry) => entry.kind === 'test').map((entry) => entry.coins);
     assert.deepEqual(earned(), [31], 'second 90% on the same day adds nothing');
     state = test(state, '2026-12-15', 'muldiv', 17);
     assert.deepEqual(earned(), [31], '85% is not ready');
@@ -86,16 +86,31 @@ describe('rewards', () => {
     state = test(state, '2026-12-18', 'muldiv');
     assert.deepEqual(earned(), [31, 31], 'no more than two parts, nothing after the exam');
     assert.equal(walletOf(state, at('2026-12-16'), TWO_TESTS).tests[0].readyDays.length, 2);
+    assert.equal(settleAwards(settleAwards(state, TWO_TESTS), TWO_TESTS).awards.length, 2, 'settling twice adds nothing');
   });
 
   it('caps a full week at 250 coins', () => {
     let state = emptyState('natan');
     for (const day of ['2026-12-11', '2026-12-12']) state = test(state, day, 'narnia');
     for (const day of ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19']) state = test(state, day, 'muldiv', 20);
-    const inWeek = computeEarnings(state.activity, TWO_TESTS).filter((entry) => entry.kind === 'day' && entry.day >= '2026-12-14');
+    state = settleAwards(state, TWO_TESTS);
+    const inWeek = computeEarnings(state).filter((entry) => entry.kind === 'day' && entry.day >= '2026-12-14');
     assert.equal(inWeek.length * 25, 125);
-    const forTests = computeEarnings(state.activity, TWO_TESTS).filter((entry) => entry.kind === 'test');
+    const forTests = computeEarnings(state).filter((entry) => entry.kind === 'test');
     assert.equal(forTests.reduce((total, entry) => total + entry.coins, 0), 124);
+  });
+
+  it('never takes earned coins back when another test is added to the week', () => {
+    const alone = [{ id: 'muldiv', label: 'Mnożenie', testDate: '2026-12-17' }];
+    let state = settleAwards(test(emptyState('natan'), '2026-12-14', 'muldiv'), alone, at('2026-12-14'));
+    assert.equal(walletOf(state, at('2026-12-14'), alone).balance, 25 + 63);
+    const withSecond = [...alone, { id: 'narnia', label: 'Narnia', testDate: '2026-12-18' }];
+    state = settleAwards(state, withSecond, at('2026-12-15'));
+    assert.equal(walletOf(state, at('2026-12-15'), withSecond).balance, 25 + 63, 'coins already earned stay');
+    const shares = testShares(state, withSecond);
+    assert.deepEqual(shares.map((item) => item.steps), [[63, 31], [31, 31]], 'only parts not earned yet use the new split');
+    state = settleAwards(test(state, '2026-12-15', 'muldiv'), withSecond, at('2026-12-15'));
+    assert.equal(walletOf(state, at('2026-12-15'), withSecond).balance, 50 + 63 + 31);
   });
 
   it('counts only upcoming subjects while a test is ahead', () => {

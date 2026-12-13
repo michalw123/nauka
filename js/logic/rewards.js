@@ -3,6 +3,7 @@
  * Wszystko liczone na nowo z zapisanej aktywności, więc zmiana zasad działa od razu.
  * Tydzień (pon–ndz) daje najwyżej dayCoins × weekMaxDays za regularność
  * oraz weekTestPool za gotowość do sprawdzianów z tego tygodnia.
+ * Raz zdobyte monety nigdy nie maleją: raty za sprawdziany zapisują się w state.awards z kwotą z dnia zdobycia.
  */
 
 export const RULES = {
@@ -41,6 +42,7 @@ export function emptyState(child) {
     redeemed: [],
     requests: [],
     rejected: [],
+    awards: [],
   };
 }
 
@@ -120,38 +122,56 @@ export function summarizeDays(activity, rules = RULES) {
     .sort((a, b) => a.day.localeCompare(b.day));
 }
 
+function stepKey(subjectId, step) {
+  return `${subjectId}|${step}`;
+}
+
 /**
  * Część puli tygodniowej za każdy sprawdzian z kalendarza i dni, w których dziecko było „gotowe”.
+ * Raty już przyznane (state.awards) mają kwotę z chwili przyznania; pozostałe liczone są z bieżącego podziału puli.
  * Zwraca [{ id, label, testDate, share, steps: [coins…], readyDays: [day…] }].
  */
-export function testShares(activity, calendar, rules = RULES) {
+export function testShares(state, calendar, rules = RULES) {
   const tests = calendar.filter((entry) => entry.testDate);
+  const awarded = new Map((state.awards ?? []).map((award) => [stepKey(award.subjectId, award.step), award.coins]));
   return tests.map((test) => {
     const sameWeek = tests.filter((other) => weekKey(other.testDate) === weekKey(test.testDate)).length;
-    const share = Math.floor(rules.weekTestPool / sameWeek);
-    const first = Math.ceil(share / rules.readyDays);
-    const steps = Array.from({ length: rules.readyDays }, (_, index) => (index === 0 ? first : Math.floor((share - first) / (rules.readyDays - 1))));
-    const readyDays = [...new Set(activity
+    const split = Math.floor(rules.weekTestPool / sameWeek);
+    const first = Math.ceil(split / rules.readyDays);
+    const steps = Array.from({ length: rules.readyDays }, (_, index) => awarded.get(stepKey(test.id, index))
+      ?? (index === 0 ? first : Math.floor((split - first) / (rules.readyDays - 1))));
+    const readyDays = [...new Set(state.activity
       .filter((entry) => entry.subjectId === test.id && entry.day <= test.testDate && isReadyTest(entry, rules))
       .map((entry) => entry.day))].sort().slice(0, rules.readyDays);
-    return { id: test.id, label: test.label, testDate: test.testDate, share, steps, readyDays };
+    return { id: test.id, label: test.label, testDate: test.testDate, share: steps.reduce((total, coins) => total + coins, 0), steps, readyDays };
   });
 }
 
+/**
+ * Przyznaje na stałe raty za gotowość, które dziecko już zdobyło, a nie ma ich jeszcze w state.awards.
+ * Raz przyznana kwota nie zmienia się, nawet gdy do tygodnia dojdzie kolejny sprawdzian.
+ * Zwraca ten sam obiekt, gdy nie ma nic nowego.
+ */
+export function settleAwards(state, calendar, at = new Date(), rules = RULES) {
+  const known = new Set((state.awards ?? []).map((award) => stepKey(award.subjectId, award.step)));
+  const fresh = testShares(state, calendar, rules).flatMap((test) => test.readyDays
+    .map((day, step) => ({ at: at.toISOString(), day, subjectId: test.id, step, coins: test.steps[step], label: test.label }))
+    .filter((award) => !known.has(stepKey(award.subjectId, award.step))));
+  return fresh.length === 0 ? state : { ...state, awards: [...(state.awards ?? []), ...fresh] };
+}
+
 /** Lista zarobionych monet (od najstarszych): { day, coins, reason, kind } – kind: 'day' | 'test'. */
-export function computeEarnings(activity, calendar = [], rules = RULES) {
+export function computeEarnings(state, rules = RULES) {
   const earnings = [];
   const daysInWeek = new Map();
-  for (const day of summarizeDays(activity, rules).filter((item) => item.isLearningDay)) {
+  for (const day of summarizeDays(state.activity, rules).filter((item) => item.isLearningDay)) {
     const week = weekKey(day.day);
     const count = (daysInWeek.get(week) ?? 0) + 1;
     daysInWeek.set(week, count);
     if (count <= rules.weekMaxDays) earnings.push({ day: day.day, coins: rules.dayCoins, reason: 'Dzień nauki', kind: 'day' });
   }
-  for (const test of testShares(activity, calendar, rules)) {
-    test.readyDays.forEach((day, index) => {
-      earnings.push({ day, coins: test.steps[index], reason: `Gotowość ${index + 1}/${rules.readyDays}: ${test.label}`, kind: 'test' });
-    });
+  for (const award of state.awards ?? []) {
+    earnings.push({ day: award.day, coins: award.coins, reason: `Gotowość ${award.step + 1}/${rules.readyDays}: ${award.label}`, kind: 'test' });
   }
   return earnings.sort((a, b) => a.day.localeCompare(b.day));
 }
@@ -168,7 +188,7 @@ export function pendingOf(state) {
 
 /** Stan skarbonki na dziś: saldo, monety do wydania, postęp dnia i tygodnia, nadchodzące sprawdziany. */
 export function walletOf(state, today = new Date(), calendar = [], rules = RULES) {
-  const earnings = computeEarnings(state.activity, calendar, rules);
+  const earnings = computeEarnings(state, rules);
   const balance = sum(earnings, (entry) => entry.coins)
     + sum(state.bonuses, (bonus) => bonus.coins)
     - sum(state.redeemed, (item) => item.price);
@@ -187,7 +207,7 @@ export function walletOf(state, today = new Date(), calendar = [], rules = RULES
     isLearningDay: days.some((day) => day.day === todayKey && day.isLearningDay),
     weekDays: Math.min(weekDays, rules.weekMaxDays),
     weekGoal: rules.weekMaxDays,
-    tests: testShares(state.activity, calendar, rules).filter((test) => test.testDate >= todayKey),
+    tests: testShares(state, calendar, rules).filter((test) => test.testDate >= todayKey),
   };
 }
 
@@ -224,9 +244,9 @@ export function addBonus(state, coins, reason, at = new Date()) {
 }
 
 /** Historia do wyświetlenia (od najnowszych): { day, coins, text }. */
-export function historyOf(state, calendar = [], rules = RULES) {
+export function historyOf(state, rules = RULES) {
   const items = [
-    ...computeEarnings(state.activity, calendar, rules).map((entry) => ({ day: entry.day, order: 0, coins: entry.coins, text: entry.reason })),
+    ...computeEarnings(state, rules).map((entry) => ({ day: entry.day, order: 0, coins: entry.coins, text: entry.reason })),
     ...state.bonuses.map((bonus) => ({ day: dayKey(new Date(bonus.at)), order: 1, coins: bonus.coins, text: `Od rodzica: ${bonus.reason}` })),
     ...state.redeemed.map((item) => ({ day: dayKey(new Date(item.approvedAt ?? item.at)), order: 2, coins: -item.price, text: `Nagroda: ${item.name}` })),
   ];
