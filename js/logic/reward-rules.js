@@ -4,7 +4,9 @@ export const RULES = {
   topicMinPercent: 80, // dział zaliczony dziś = ukończona runda z działu na tyle procent
   fastAnswerMs: 1200, // szybsza odpowiedź z wyboru to klik bez czytania – nie liczy się jako dobra
   dayMaxCoins: 25, // komplet działów przedmiotu; każdy dział = dayMaxCoins / liczba działów
-  weekMaxCoins: 125, // za naukę, tydzień pon–ndz
+  weekMaxCoins: 125, // za naukę w jednej puli, tydzień pon–ndz
+  dayTotalMaxCoins: 50, // za naukę ze wszystkich pul razem (decyzja Michała po 7e7aed1: 3+ sprawdziany w oknie dawały do ~555 tygodniowo)
+  weekTotalMaxCoins: 250,
   testStepCoins: 30, // rata za sprawdzian…
   testSteps: 2, // …każda w innym dniu (chyba że test doszedł późno, patrz lateDays)
   testMinAnswers: 20,

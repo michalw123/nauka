@@ -56,6 +56,13 @@ describe('applying librus to the app calendar', () => {
     assert.equal(seen('2026-12-05').calendar[0].tests[0].availableOn, '2026-12-10');
   });
 
+  it('prefers the day the script first saw the entry in Librus over the day this phone saw it', () => {
+    const calendar = [{ ...CALENDAR[0], addedOn: '2026-12-10' }];
+    const quiz = (props) => applyLibrus(calendar, [entry({ date: '2026-12-18', kind: 'kartkowka', subject: 'Matematyka', scope: 'procenty', ...props })], today);
+    assert.equal(quiz({ firstSeen: '2026-12-17', seenOn: '2026-12-11' }).calendar[0].tests[0].availableOn, '2026-12-17');
+    assert.equal(quiz({ firstSeen: '2026-12-11', seenOn: '2026-12-17' }).calendar[0].tests[0].availableOn, '2026-12-11');
+  });
+
   it('shows homework as a deadline and skips entries from before today', () => {
     const entries = [
       entry({ date: '2026-12-18', kind: 'praca', subject: 'Matematyka', scope: 'procenty – plakat' }),

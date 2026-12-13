@@ -83,7 +83,7 @@ export function walletOf(state, today = new Date(), calendar = [], rules = RULES
     available: balance - reserved,
     earnings,
     todayCoins: sum(learning.filter((entry) => entry.day === todayKey), (entry) => entry.coins),
-    dayMax: rules.dayMaxCoins * Math.max(1, subjectsInWindow(calendar, todayKey, rules).size), // po 25 na każdą pulę otwartą dziś
+    dayMax: Math.min(rules.dayMaxCoins * Math.max(1, subjectsInWindow(calendar, todayKey, rules).size), rules.dayTotalMaxCoins), // po 25 na pulę, razem najwyżej 50
     weekCoins: sum(learning.filter((entry) => weekKey(entry.day) === weekKey(todayKey)), (entry) => entry.coins),
     tests: testShares(state, calendar, rules).filter((test) => test.testDate >= todayKey),
   };

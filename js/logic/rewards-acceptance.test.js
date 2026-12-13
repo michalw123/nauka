@@ -147,6 +147,33 @@ describe('acceptance: coin rules v2 with pools, Natan 14–20.12', () => {
   });
 });
 
+describe('acceptance: total learning cap of 50 a day and 250 a week (decision after 7e7aed1)', () => {
+  // Trzy sprawdziany z różnych przedmiotów w niedzielę 20.12 – okno obejmuje cały tydzień 14–19.12.
+  const threeTests = ['math', 'english', 'nature'].map((id) => ({ id, label: id, testDate: '2026-12-20', topicCount: 5 }));
+  const fullDay = (storage, day) => ['math', 'english', 'nature']
+    .map((subjectId, index) => recordRound(storage, 'natan', round(subjectId, 'mix', 10, 10), at(day, 10 + index), threeTests).gained);
+
+  it('pays 50, not 75, for all topics of three subjects with tests on one day – the first rounds win', () => {
+    const storage = makeStorage();
+    assert.deepEqual(fullDay(storage, '2026-12-14'), [25, 25, 0]);
+    assert.equal(walletOf(loadRewards(storage, 'natan', threeTests), at('2026-12-14', 20), threeTests).dayMax, 50);
+  });
+
+  it('stops at 250 a week: six such days give 50 each until the cap', () => {
+    const storage = makeStorage();
+    const days = ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19'];
+    const perDay = days.map((day) => fullDay(storage, day).reduce((total, coins) => total + coins, 0));
+    assert.deepEqual(perDay, [50, 50, 50, 50, 50, 0]);
+  });
+
+  it('does not cap the parts for tests', () => {
+    const storage = makeStorage();
+    fullDay(storage, '2026-12-14');
+    const part = recordRound(storage, 'natan', fullTest('math', 19), at('2026-12-14', 18), threeTests);
+    assert.equal(part.gained, 30);
+  });
+});
+
 describe('acceptance: coins earned before the new rules stay', () => {
   const thirteenth = [{ id: 'narnia', label: 'Narnia', testDate: '2026-12-14', topicCount: 5 }, { id: 'chem', label: 'Chemia', testDate: '2026-12-15', topicCount: 5 }];
   const oldRound = (subjectId, correct, total) => ({ kind: 'practice', correct, total, label: subjectId, subjectId });

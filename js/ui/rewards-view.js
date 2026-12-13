@@ -81,7 +81,7 @@ export function roundRewardBox({ gained, wallet, round }) {
 export function rulesList() {
   return el('ul', { class: 'rules' }, [
     el('li', { text: `🪙 Każdy dział przerobiony dziś na co najmniej ${RULES.topicMinPercent}% to kawałek dziennych ${RULES.dayMaxCoins} monet. Wszystkie działy albo mieszanka/test na ${RULES.topicMinPercent}% – całe ${RULES.dayMaxCoins}.` }),
-    el('li', { text: `📚 Uczysz się do dwóch sprawdzianów? Każdy ma swoje ${RULES.dayMaxCoins} monet dziennie.` }),
+    el('li', { text: `📚 Uczysz się do dwóch sprawdzianów? Każdy ma swoje ${RULES.dayMaxCoins} monet dziennie. Najwięcej za naukę: ${RULES.dayTotalMaxCoins} monet dziennie.` }),
     el('li', { text: `📝 Każdy sprawdzian i każda kartkówka z testem w apce: ${RULES.testSteps * RULES.testStepCoins} monet – po ${RULES.testStepCoins} za test na ${RULES.readyPercent}% w dwóch różnych dniach, w ostatnim tygodniu przed sprawdzianem.` }),
     el('li', { text: '📅 Gdy w najbliższym tygodniu jest sprawdzian, monety są tylko za naukę do niego.' }),
     el('li', { text: '🐢 Strzelanie nic nie daje: odpowiedzi kliknięte bez czytania się nie liczą.' }),
