@@ -17,6 +17,7 @@
 
       if (adoptLinkToken(window.localStorage, window.location.hash)) history.replaceState(null, '', window.location.pathname);
       const subjects = withCalendar('oliwia', [
+        { id: 'chem-hydrocarbons', icon: '🛢️', label: 'Chemia – węglowodory', description: 'Związki organiczne, paliwa kopalne, destylacja ropy naftowej i obieg węgla' },
         { id: 'percent', icon: '💯', label: 'Matematyka – procenty', description: 'Powtórzenie do egzaminu: procent z liczby, podwyżki, obniżki, zadania' },
         { id: 'angles', icon: '📐', label: 'Matematyka – kąty', description: 'Własności kątów, trójkąty, czworokąty i zadania z literami' },
         { id: 'africa', icon: '🌍', label: 'Geografia – mapa Afryki', description: '25 punktów na mapie: nauka i test' },

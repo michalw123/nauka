@@ -15,7 +15,7 @@ Statyczna strona (GitHub Pages) z testami do nauki przed sprawdzianami, systemem
 |---|---|
 | Wybór dziecka | `https://michalw123.github.io/nauka/` |
 | Natan | `…/natan/` (podstrony: `polski-narnia/`, `matematyka-mnozenie-dzielenie/`, `angielski-unit3/`, `angielski-unit2/`, `przyroda/`, `matematyka/`) |
-| Oliwia | `…/oliwia/` (podstrony: `matematyka-procenty/`, `matematyka-katy/`, `geografia-afryka/`) |
+| Oliwia | `…/oliwia/` (podstrony: `chemia-weglowodory/`, `matematyka-procenty/`, `matematyka-katy/`, `geografia-afryka/`) |
 | Skarbonka dziecka | `…/skarbonka/?kto=natan` lub `?kto=oliwia` |
 | Strona rodzica | `…/rodzic/` |
 
@@ -28,7 +28,7 @@ index.html                 wybór: Natan / Oliwia / Dla rodzica
 natan/index.html           lista przedmiotów Natana (hub)
 natan/<przedmiot>/         jedna strona = jeden przedmiot (startApp z jednym przedmiotem)
 oliwia/index.html          hub Oliwii (lista przedmiotów wpisana w pliku)
-oliwia/matematyka-*        przedmioty na wspólnym silniku
+oliwia/<przedmiot>/        przedmioty na wspólnym silniku (poza mapą Afryki)
 oliwia/geografia-afryka/   osobna, samodzielna mapa (własny kod w jednym pliku)
 skarbonka/index.html       ekran monet i nagród dziecka
 rodzic/index.html          strona rodzica
@@ -131,7 +131,7 @@ Bot „Librus” wrzuca w soboty o 12:00 na osobne kanały dzieci (`#natan-szko�
 3. Automat: GitHub Action (cron w sobotę po 12:00) pobiera wpisy bota z Discorda (token bota w sekretach repozytorium) i zapisuje je do `nauka-dane`. Otwarte pytanie: czy bot Librus jest własny (jest token), czy trzeba dodać drugiego bota tylko do odczytu.
 4. Sobotni mail do rodzica: sprawdziany na przyszły tydzień, do których test już jest, a do których trzeba zebrać materiały (zdjęcia podręcznika/zeszytu).
 5. Kalendarz uzupełniany automatycznie z punktu 3 (teraz ręcznie w `calendar.js`).
-6. Chemia Oliwii (wtorek 15.12) – brak testu, potrzebna karta pracy.
+6. Chemia Oliwii (wtorek 15.12) – test jest (`oliwia/chemia-weglowodory/`, wsad od Hermesa z podręcznika, rozdz. 17); do korekty po karcie pracy.
 7. Narnia powstała z samej książki, procenty z typowych zadań egzaminacyjnych – do korekty po materiałach od nauczycieli.
 
 ## Zasady pracy z kodem

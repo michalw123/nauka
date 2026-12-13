@@ -12,6 +12,7 @@ export const CALENDAR = {
     { id: 'math', page: 'matematyka', label: 'Matematyka – mnożenie do 100' },
   ],
   oliwia: [
+    { id: 'chem-hydrocarbons', page: 'chemia-weglowodory', label: 'Chemia – węglowodory', testDate: '2026-12-15' },
     { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', testDate: '2026-12-17' },
     { id: 'angles', page: 'matematyka-katy', label: 'Matematyka – kąty' },
     { id: 'africa', page: 'geografia-afryka', label: 'Geografia – mapa Afryki' },
