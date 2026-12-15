@@ -4,10 +4,11 @@ import { describe, it } from 'node:test';
 import { CALENDAR, withCalendar } from './calendar.js';
 import { SUBJECTS } from './natan/subjects.js';
 import { ANGLES_SUBJECT } from './oliwia/angles-subject.js';
+import { BIOLOGY_EVOLUTION_SUBJECT } from './oliwia/biology-evolution-questions.js';
 import { CHEMISTRY_SUBJECT } from './oliwia/chemistry-hydrocarbons-questions.js';
 import { PERCENT_SUBJECT } from './oliwia/percent-questions.js';
 
-const SUBJECTS_OF = { natan: SUBJECTS, oliwia: [CHEMISTRY_SUBJECT, PERCENT_SUBJECT, ANGLES_SUBJECT] };
+const SUBJECTS_OF = { natan: SUBJECTS, oliwia: [CHEMISTRY_SUBJECT, PERCENT_SUBJECT, ANGLES_SUBJECT, BIOLOGY_EVOLUTION_SUBJECT] };
 
 describe('calendar', () => {
   it('knows how many topics every subject has, as in its questions', () => {
