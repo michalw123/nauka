@@ -54,6 +54,7 @@ describe('coins with the librus calendar', () => {
       ['chem-hydrocarbons', '2026-12-15', 60],
       ['percent', '2026-12-16', 60],
       ['percent', '2026-12-18', 60],
+      ['english-unit11', '2026-12-21', 60],
       ['bio-evolution', '2027-01-12', 60],
     ]);
   });
@@ -67,7 +68,7 @@ describe('coins with the librus calendar', () => {
 
   it('does not let a test without an app subject block coins for other subjects', () => {
     const afterTests = new Date(2026, 11, 19, 12);
-    const result = recordRound(storageWithFile(), 'oliwia', { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'angles' }, afterTests);
+    const result = recordRound(storageWithFile(), 'oliwia', { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'english-unit11' }, afterTests);
     assert.equal(result.round.counts, true);
   });
 });
