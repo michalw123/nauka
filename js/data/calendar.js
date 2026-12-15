@@ -19,6 +19,7 @@ export const CALENDAR = {
     { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', topicCount: 7, testDate: '2026-12-17', librus: { subject: 'Matematyka', keywords: ['procent'] } },
     { id: 'angles', page: 'matematyka-katy', label: 'Matematyka – kąty', topicCount: 6, librus: { subject: 'Matematyka', keywords: ['kąt'] } },
     { id: 'africa', page: 'geografia-afryka', label: 'Geografia – mapa Afryki', topicCount: 1, librus: { subject: 'Geografia', keywords: ['afryk'] } },
+    { id: 'bio-evolution', page: 'biologia-ewolucja', label: 'Biologia – ewolucja', topicCount: 6, testDate: '2027-01-12', addedOn: '2026-12-15', librus: { subject: 'Biologia', keywords: ['ewolucj'] } },
   ],
 };
 
