@@ -56,6 +56,7 @@ describe('coins with the librus calendar', () => {
       ['percent', '2026-12-18', 60],
       ['english-unit11', '2026-12-21', 60],
       ['bio-evolution', '2027-01-12', 60],
+      ['chem-alkanes', '2027-01-19', 60],
     ]);
   });
 
