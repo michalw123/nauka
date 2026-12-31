@@ -69,6 +69,13 @@ export function pendingOf(state) {
   return state.requests.filter((request) => !answered.has(request.at));
 }
 
+/** Który limit łączny nauki jest już wyczerpany: 'week', 'day' albo null (także przed totalCapFrom). */
+function totalLimitOf({ todayKey, todayCoins, weekCoins }, rules) {
+  if (todayKey < rules.totalCapFrom) return null;
+  if (weekCoins >= rules.weekTotalMaxCoins) return 'week';
+  return todayCoins >= rules.dayTotalMaxCoins ? 'day' : null;
+}
+
 /** Stan skarbonki na dziś: saldo, monety do wydania, monety za naukę dziś (z limitem wszystkich pul) i w tym tygodniu, nadchodzące sprawdziany. */
 export function walletOf(state, today = new Date(), calendar = [], rules = RULES) {
   const earnings = computeEarnings(state, rules);
@@ -78,15 +85,19 @@ export function walletOf(state, today = new Date(), calendar = [], rules = RULES
   const reserved = sum(pendingOf(state), (request) => request.price);
   const todayKey = dayKey(today);
   const learning = earnings.filter((entry) => entry.kind === 'day');
+  const poolsMax = rules.dayMaxCoins * Math.max(1, subjectsInWindow(calendar, todayKey, rules).size); // po 25 na każdą pulę otwartą dziś
+  const todayCoins = sum(learning.filter((entry) => entry.day === todayKey), (entry) => entry.coins);
+  const weekCoins = sum(learning.filter((entry) => weekKey(entry.day) === weekKey(todayKey)), (entry) => entry.coins);
 
   return {
     balance,
     reserved,
     available: balance - reserved,
     earnings,
-    todayCoins: sum(learning.filter((entry) => entry.day === todayKey), (entry) => entry.coins),
-    dayMax: rules.dayMaxCoins * Math.max(1, subjectsInWindow(calendar, todayKey, rules).size), // po 25 na każdą pulę otwartą dziś
-    weekCoins: sum(learning.filter((entry) => weekKey(entry.day) === weekKey(todayKey)), (entry) => entry.coins),
+    todayCoins,
+    dayMax: todayKey >= rules.totalCapFrom ? Math.min(poolsMax, rules.dayTotalMaxCoins) : poolsMax,
+    weekCoins,
+    totalLimit: totalLimitOf({ todayKey, todayCoins, weekCoins }, rules),
     tests: testShares(state, calendar, rules).filter((test) => test.testDate >= todayKey),
   };
 }

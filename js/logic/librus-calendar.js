@@ -60,9 +60,12 @@ function byNearest(entries, todayKey) {
   return [...coming, ...past];
 }
 
-/** Od kiedy sprawdzian jest w apce: późniejsza z dat – dodania testu (addedOn) i pierwszego zobaczenia wpisu (seenOn). */
+/**
+ * Od kiedy sprawdzian jest w apce: późniejsza z dat – dodania testu (addedOn) i pojawienia się wpisu w Librusie
+ * (firstSeen od skryptu; seenOn z telefonu tylko, gdy pliku bez firstSeen).
+ */
 function availableOn(subject, entry) {
-  const dates = [subject.addedOn, entry.seenOn].filter(Boolean).sort();
+  const dates = [subject.addedOn, entry.firstSeen ?? entry.seenOn].filter(Boolean).sort();
   return dates.at(-1);
 }
 

@@ -147,6 +147,51 @@ describe('acceptance: coin rules v2 with pools, Natan 14–20.12', () => {
   });
 });
 
+describe('acceptance: total learning cap of 50 a day and 250 a week (decision after 7e7aed1)', () => {
+  // Trzy sprawdziany z różnych przedmiotów w niedzielę 10.01.2027 – okno obejmuje cały tydzień 4–9.01.
+  const threeTests = ['math', 'english', 'nature'].map((id) => ({ id, label: id, testDate: '2027-01-10', topicCount: 5 }));
+  const fullDay = (storage, day) => ['math', 'english', 'nature']
+    .map((subjectId, index) => recordRound(storage, 'natan', round(subjectId, 'mix', 10, 10), at(day, 10 + index), threeTests).gained);
+
+  it('pays 50, not 75, for all topics of three subjects with tests on one day – the first rounds win', () => {
+    const storage = makeStorage();
+    assert.deepEqual(fullDay(storage, '2027-01-04'), [25, 25, 0]);
+    assert.equal(walletOf(loadRewards(storage, 'natan', threeTests), at('2027-01-04', 20), threeTests).dayMax, 50);
+  });
+
+  it('stops at 250 a week: six such days give 50 each until the cap', () => {
+    const storage = makeStorage();
+    const days = ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09'];
+    const perDay = days.map((day) => fullDay(storage, day).reduce((total, coins) => total + coins, 0));
+    assert.deepEqual(perDay, [50, 50, 50, 50, 50, 0]);
+  });
+
+  it('tells which total limit is used up, and none before the cap starts', () => {
+    const storage = makeStorage();
+    const limitAt = (day) => walletOf(loadRewards(storage, 'natan', threeTests), at(day, 20), threeTests).totalLimit;
+    fullDay(storage, '2027-01-04');
+    assert.deepEqual([limitAt('2027-01-04'), limitAt('2027-01-05'), limitAt('2026-12-31')], ['day', null, null]);
+    ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08'].forEach((day) => fullDay(storage, day));
+    assert.equal(limitAt('2027-01-09'), 'week');
+  });
+
+  it('does not cap the parts for tests', () => {
+    const storage = makeStorage();
+    fullDay(storage, '2027-01-04');
+    const part = recordRound(storage, 'natan', fullTest('math', 19), at('2027-01-04', 18), threeTests);
+    assert.equal(part.gained, 30);
+  });
+
+  it('does not take back coins earned above the cap before it started', () => {
+    const storage = makeStorage();
+    const december = threeTests.map((test) => ({ ...test, testDate: '2027-01-03' }));
+    const play = (day) => december.map(({ id }, index) => recordRound(storage, 'natan', round(id, 'mix', 10, 10), at(day, 10 + index), december).gained);
+    assert.deepEqual(play('2026-12-31'), [25, 25, 25]);
+    assert.deepEqual(play('2027-01-01'), [25, 25, 0]);
+    assert.equal(walletOf(loadRewards(storage, 'natan', december), at('2027-01-01', 20), december).balance, 125);
+  });
+});
+
 describe('acceptance: coins earned before the new rules stay', () => {
   const thirteenth = [{ id: 'narnia', label: 'Narnia', testDate: '2026-12-14', topicCount: 5 }, { id: 'chem', label: 'Chemia', testDate: '2026-12-15', topicCount: 5 }];
   const oldRound = (subjectId, correct, total) => ({ kind: 'practice', correct, total, label: subjectId, subjectId });
