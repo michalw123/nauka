@@ -146,7 +146,7 @@ describe('rewards', () => {
   });
 
   it('takes coins when the parent approves and gives them back on reject', () => {
-    const requested = requestReward(addBonus(emptyState('oliwia'), 70, 'start'), 'sweets', at('2026-12-14'));
+    const requested = requestReward(addBonus(emptyState('oliwia'), 70, 'start', at('2026-12-14', 16)), 'sweets', at('2026-12-14'));
     const requestAt = pendingOf(requested)[0].at;
     const approved = approveRequest(requested, requestAt, at('2026-12-15'));
     assert.equal(walletOf(approved).balance, 10);
