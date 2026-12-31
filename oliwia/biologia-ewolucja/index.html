@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Biologia – Oliwia</title>
+    <link rel="stylesheet" href="../../styles.css">
+  </head>
+  <body>
+    <main id="app"></main>
+    <script type="module">
+      import { startApp } from '../../js/app.js';
+      import { BIOLOGY_EVOLUTION_SUBJECT } from '../../js/data/oliwia/biology-evolution-questions.js';
+
+      startApp(document.getElementById('app'), window.localStorage, [BIOLOGY_EVOLUTION_SUBJECT], 'oliwia', '../');
+    </script>
+  </body>
+</html>

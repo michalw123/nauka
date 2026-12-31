@@ -146,7 +146,7 @@ describe('rewards', () => {
   });
 
   it('takes coins when the parent approves and gives them back on reject', () => {
-    const requested = requestReward(addBonus(emptyState('oliwia'), 70, 'start'), 'sweets', at('2026-12-14'));
+    const requested = requestReward(addBonus(emptyState('oliwia'), 70, 'start', at('2026-12-14', 16)), 'sweets', at('2026-12-14'));
     const requestAt = pendingOf(requested)[0].at;
     const approved = approveRequest(requested, requestAt, at('2026-12-15'));
     assert.equal(walletOf(approved).balance, 10);
@@ -172,6 +172,16 @@ describe('rewards', () => {
     assert.deepEqual([good.gained, good.round.counts, good.round.pool], [25 + 30, true, 'test:muldiv']);
     assert.equal(loadRewards(storage, 'natan').activity.length, 3);
     assert.equal(loadRewards(storage, 'oliwia').activity.length, 0);
+  });
+
+  it('saves study time and grade with the round and pays the same coins as without them', () => {
+    const base = { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'muldiv', topic: 'mix', topicCount: 5 };
+    const storage = makeStorage();
+    const plain = recordRound(makeStorage(), 'natan', base, at('2026-12-15'), TWO_TESTS);
+    const timed = recordRound(storage, 'natan', { ...base, activeSeconds: 240, grade: 6, stage: 'write' }, at('2026-12-15'), TWO_TESTS);
+    assert.equal(timed.gained, plain.gained);
+    const [entry] = loadRewards(storage, 'natan').activity;
+    assert.deepEqual([entry.activeSeconds, entry.grade, entry.stage], [240, 6, 'write']);
   });
 
   it('strips old price notes from saved reward names', () => {

@@ -41,3 +41,10 @@ describe('number builder', () => {
     assert.equal(checkAnswer(write, '125').isCorrect, false);
   });
 });
+describe('percent book topic', () => {
+  it('accepts every listed answer', () => {
+    for (const q of PERCENT_SUBJECT.questions.filter((x) => x.topic === 'pc-book')) {
+      for (const a of q.answers) assert.equal(checkAnswer(q, a).isCorrect, true, `${q.id}: ${a}`);
+    }
+  });
+});

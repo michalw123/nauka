@@ -15,10 +15,13 @@ export const CALENDAR = {
     { id: 'math', page: 'matematyka', label: 'Matematyka – mnożenie do 100', topicCount: 9 },
   ],
   oliwia: [
+    { id: 'english-unit11', page: 'angielski-unit11', label: 'Angielski – Unit 11 Zdrowie', topicCount: 7, testDate: '2026-12-21', addedOn: '2026-12-14', librus: { subject: 'Język angielski', keywords: ['unit 11'] } },
     { id: 'chem-hydrocarbons', page: 'chemia-weglowodory', label: 'Chemia – naturalne źródła węglowodorów', topicCount: 5, testDate: '2026-12-15', addedOn: '2026-12-13', librus: { subject: 'Chemia', keywords: ['węglowodor'] } },
-    { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', topicCount: 6, testDate: '2026-12-17', librus: { subject: 'Matematyka', keywords: ['procent'] } },
+    { id: 'percent', page: 'matematyka-procenty', label: 'Matematyka – procenty', topicCount: 7, testDate: '2026-12-17', librus: { subject: 'Matematyka', keywords: ['procent'] } },
     { id: 'angles', page: 'matematyka-katy', label: 'Matematyka – kąty', topicCount: 6, librus: { subject: 'Matematyka', keywords: ['kąt'] } },
     { id: 'africa', page: 'geografia-afryka', label: 'Geografia – mapa Afryki', topicCount: 1, librus: { subject: 'Geografia', keywords: ['afryk'] } },
+    { id: 'bio-evolution', page: 'biologia-ewolucja', label: 'Biologia – ewolucja', topicCount: 6, testDate: '2027-01-12', addedOn: '2026-12-15', librus: { subject: 'Biologia', keywords: ['ewolucj'] } },
+    { id: 'chem-alkanes', page: 'chemia-alkany', label: 'Chemia – alkany od metanu do dekanu', topicCount: 5, testDate: '2027-01-19', addedOn: '2026-12-22', librus: { subject: 'Chemia', keywords: ['alkan'] } },
   ],
 };
 

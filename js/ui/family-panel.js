@@ -3,6 +3,7 @@ import { CHILDREN, RULES, addBonus, approveRequest, pendingOf, rejectRequest, su
 import { loadRewards, loadWallet, saveRewards } from '../logic/rewards-store.js';
 import { DEFAULT_REPO, ROLE_CHILD, ROLE_PARENT, childLink, loadSyncConfig, saveSyncConfig, syncChild } from '../logic/rewards-sync.js';
 import { el, show } from './dom.js';
+import { gameTimeSummary } from './game-time-view.js';
 import { formatDay, historyList, rulesList, syncText, testsList, todayText } from './rewards-view.js';
 
 const STATS_DAYS = 14;
@@ -109,6 +110,7 @@ export function openFamilyPanel(root, storage, pagesUrl) {
     return el('section', { class: 'child-panel' }, [
       el('h2', { text: `${CHILDREN[child].name} · 🪙 ${wallet.balance}` }),
       el('p', { text: `Za naukę: ${todayText(wallet)}` }),
+      ...(CHILDREN[child].hasGameTime ? [gameTimeSummary(state.activity)] : []),
       ...(requests.length > 0 ? [el('h3', { text: 'Prosi o nagrodę' }), el('ul', { class: 'reward-list' }, requests)] : []),
       ...(wallet.tests.length > 0 ? [details('Nadchodzące sprawdziany', [testsList(wallet)])] : []),
       details('Ostatnie dni nauki', [el('p', { class: 'muted', text: `✅ dzień dał monety za naukę, ➖ nie (żaden dział na ${RULES.topicMinPercent}%, nie ten przedmiot albo limit tygodnia).` }), statsTable(state)]),

@@ -101,17 +101,82 @@ function zeroQuotientHint(number, divisor) {
   return `Skreśl ${zerosText(cut)} w obu liczbach: ${number / 10 ** cut} : ${divisor / 10 ** cut} = ${number / divisor}.`;
 }
 
+// Podpowiedź 💡 (przed odpowiedzią): prosty sposób dla TEGO działania, bez wyniku.
+const SWAP_METHODS = [
+  'Zamiana miejscami nie zmienia wyniku. Popatrz, która liczba stoi po drugiej stronie.',
+  'Zamiana miejscami nie zmienia wyniku. Popatrz, która liczba stoi po drugiej stronie.',
+  'To te same liczby, tylko w innej kolejności, więc wynik się nie zmienia.',
+  'Najpierw 2 × 5 – wyjdzie okrągłe 10. Potem 10 razy 7, czyli dopisz zero do 7.',
+  'Najpierw 5 × 2 – wyjdzie okrągłe 10. Potem 10 razy 8, czyli dopisz zero do 8.',
+  'Najpierw 4 × 5 – wyjdzie okrągłe 20. Potem 20 razy 6: policz 2 × 6 i dopisz zero.',
+  'Najpierw 5 × 2 – wyjdzie okrągłe 10. Potem 10 razy 13, czyli dopisz zero do 13.',
+  'Najpierw 25 × 4 – wyjdzie okrągłe 100. Potem 100 razy 7, czyli dopisz dwa zera do 7.',
+  'Najpierw 2 × 50 – wyjdzie okrągłe 100. Potem 100 razy 9, czyli dopisz dwa zera do 9.',
+  'Najpierw 20 × 5 – wyjdzie okrągłe 100. Potem 100 razy 6, czyli dopisz dwa zera do 6.',
+];
+
+const WORD_METHODS = [
+  '„Razy więcej” = mnożymy. Policz 8 × 4.',
+  '„Razy młodszy” = dzielimy. Policz 36 : 4.',
+  '„Razy tańszy” = dzielimy. Policz 45 : 9.',
+  '„Ile razy więcej” = dzielimy większą przez mniejszą: 24 : 6.',
+  '„O ile więcej” = odejmujemy: 24 − 6.',
+  '„Ile razy droższy” = dzielimy: 800 : 200. Skreśl po dwa zera.',
+  '„O 12 kg lżejszy” = odejmujemy: 18 − 12.',
+  'Najpierw policz siedzących: 7 × 2. Potem dodaj tych, co stoją.',
+  'Najpierw policz wszystkie jogurty: 5 × 6. Potem odejmij zjedzone.',
+  'Bilet dziecka: 30 : 2. Dorośli: 2 × 30. Na koniec dodaj oba wyniki.',
+  'Staś: 15 × 3. Potem dodaj kasztany Wojtka i Stasia.',
+  'Dzielimy po równo: 96 : 8. Rozbij 96 na 80 i 16.',
+  '„Ile razy większa” = dzielimy: 56 : 7.',
+  '„O 25 większa” = dodajemy: 48 + 25.',
+  '„6 razy mniejsza” = dzielimy: 54 : 6.',
+  '„7 razy większa” = mnożymy: 12 × 7. Rozbij 12 na 10 i 2.',
+];
+
+function singleMethod(first, second) {
+  return `Nie pamiętasz? Policz ${first} × ${second - 1} i dodaj jeszcze jedno ${first}.`;
+}
+
+function divideMethod(number, divisor) {
+  const tens = Math.floor(number / divisor / 10) * 10 * divisor;
+  return `Rozbij ${number} na ${tens} i ${number - tens}. Podziel każdą część przez ${divisor} i dodaj wyniki.`;
+}
+
+function zeroProductMethod(first, second) {
+  const count = zerosOf(first) + zerosOf(second);
+  return `Zakryj zera i policz ${withoutZeros(first)} × ${withoutZeros(second)}. Potem dopisz na końcu ${zerosText(count)}.`;
+}
+
+function zeroQuotientMethod(number, divisor) {
+  const cut = Math.min(zerosOf(number), zerosOf(divisor));
+  if (cut === 0) return `Zakryj zera i policz ${withoutZeros(number)} : ${divisor}. Potem dopisz na końcu ${zerosText(zerosOf(number))}.`;
+  return `Skreśl ${zerosText(cut)} w obu liczbach. Zostanie ${number / 10 ** cut} : ${divisor / 10 ** cut} – to łatwiej policzyć.`;
+}
+
+function partsProductMethod(number, factor) {
+  const digits = String(number).split('').map(Number);
+  const places = digits.map((digit, index) => digit * 10 ** (digits.length - 1 - index)).filter((part) => part > 0);
+  return `Rozbij ${number} na ${listPl(places)}. Każdą część pomnóż przez ${factor} i dodaj wyniki.`;
+}
+
+function listPl(parts) {
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} i ${parts.at(-1)}` : String(parts[0]);
+}
+
+const withRule = (rule) => (question) => ({ ...question, rule });
+
 export const MULDIV_QUESTIONS = [
-  ...SINGLE_PAIRS.flatMap(([first, second]) => single.ask(`${first} × ${second} = ?`, first * second, `${first} × ${second} = ${first * second}`, [first * (second - 1), (first + 1) * second])),
-  ...SWAP_TASKS.flatMap((task) => swap.ask(...task)),
-  ...DIVIDE_PAIRS.flatMap(([number, divisor]) => divide.ask(`${number} : ${divisor} = ?`, number / divisor, divideHint(number, divisor))),
-  ...ZERO_PRODUCTS.flatMap(([first, second]) => zeros.ask(`${first} × ${second} = ?`, first * second, zeroProductHint(first, second), [first * second * 10, (first * second) / 10])),
-  ...ZERO_QUOTIENTS.flatMap(([number, divisor]) => zeros.ask(`${number} : ${divisor} = ?`, number / divisor, zeroQuotientHint(number, divisor), [(number / divisor) * 10, number / divisor / 10])),
-  ...PART_PRODUCTS.flatMap(([number, factor]) => parts.ask(`${number} × ${factor} = ?`, number * factor, productPartsHint(number, factor), [number * factor - factor, number * factor + 10])),
+  ...SINGLE_PAIRS.flatMap(([first, second]) => single.ask(`${first} × ${second} = ?`, first * second, `${first} × ${second} = ${first * second}`, [first * (second - 1), (first + 1) * second]).map(withRule(singleMethod(first, second)))),
+  ...SWAP_TASKS.flatMap((task, index) => swap.ask(...task).map(withRule(SWAP_METHODS[index]))),
+  ...DIVIDE_PAIRS.flatMap(([number, divisor]) => divide.ask(`${number} : ${divisor} = ?`, number / divisor, divideHint(number, divisor)).map(withRule(divideMethod(number, divisor)))),
+  ...ZERO_PRODUCTS.flatMap(([first, second]) => zeros.ask(`${first} × ${second} = ?`, first * second, zeroProductHint(first, second), [first * second * 10, (first * second) / 10]).map(withRule(zeroProductMethod(first, second)))),
+  ...ZERO_QUOTIENTS.flatMap(([number, divisor]) => zeros.ask(`${number} : ${divisor} = ?`, number / divisor, zeroQuotientHint(number, divisor), [(number / divisor) * 10, number / divisor / 10]).map(withRule(zeroQuotientMethod(number, divisor)))),
+  ...PART_PRODUCTS.flatMap(([number, factor]) => parts.ask(`${number} × ${factor} = ?`, number * factor, productPartsHint(number, factor), [number * factor - factor, number * factor + 10]).map(withRule(partsProductMethod(number, factor)))),
   ...PART_QUOTIENTS.flatMap(([number, divisor, pieces]) => parts.ask(
     `${number} : ${divisor} = ?`,
     number / divisor,
     `${number} = ${pieces.join(' + ')}. ${pieces.map((piece) => `${piece} : ${divisor} = ${piece / divisor}`).join(', ')}. Razem ${number / divisor}.`,
-  )),
-  ...WORD_TASKS.flatMap((task) => word.ask(...task)),
+  ).map(withRule(`Rozbij ${number} na ${listPl(pieces)}. Każdą część podziel przez ${divisor} i dodaj wyniki.`))),
+  ...WORD_TASKS.flatMap((task, index) => word.ask(...task).map(withRule(WORD_METHODS[index]))),
 ];

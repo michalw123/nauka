@@ -44,6 +44,25 @@ describe('rewards sync', () => {
     assert.equal(merged.bonuses.length, 1);
   });
 
+  it('keeps study time and grade when merging, without duplicating the round', () => {
+    const round = { at: day, kind: 'practice', correct: 9, total: 10, label: 'x', activeSeconds: 300, grade: 5 };
+    const phone = addActivity(emptyState('natan'), round);
+    const remote = JSON.parse(JSON.stringify(phone));
+    const merged = mergeStates(phone, remote);
+    assert.deepEqual(merged.activity.map((entry) => [entry.activeSeconds, entry.grade]), [[300, 5]]);
+  });
+
+  it('carries study time from the child phone to the parent, next to old rounds without it', async () => {
+    const github = fakeGitHub();
+    const [kid, parent] = [makeStorage(), makeStorage()];
+    for (const phone of [kid, parent]) saveSyncConfig(phone, { repo: 'a/b', token: 't' });
+    const old = addActivity(emptyState('natan'), { at: new Date(2026, 11, 14, 16), kind: 'practice', correct: 9, total: 10, label: 'x' });
+    saveRewards(kid, 'natan', addActivity(old, { at: day, kind: 'practice', correct: 9, total: 10, label: 'x', activeSeconds: 300, grade: 5 }));
+    await syncChild(kid, 'natan', github.fetchImpl);
+    await syncChild(parent, 'natan', github.fetchImpl);
+    assert.deepEqual(loadRewards(parent, 'natan').activity.map((entry) => entry.activeSeconds), [undefined, 300]);
+  });
+
   it('takes the reward list from the newer version', () => {
     const phone = { ...emptyState('natan'), settingsAt: '2026-12-14T10:00:00.000Z' };
     const remote = { ...emptyState('natan'), settingsAt: '2026-12-14T12:00:00.000Z', rewards: [] };

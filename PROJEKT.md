@@ -1,6 +1,6 @@
 # Nauka – trener dla Natana i Oliwii
 
-Stan na 13.12.2026. Ten plik opisuje całość rozwiązania, żeby dało się je dalej rozwijać lokalnie.
+Stan na 31.12.2026. Ten plik opisuje całość rozwiązania, żeby dało się je dalej rozwijać lokalnie.
 
 ## Co to jest
 
@@ -50,6 +50,7 @@ Najważniejsze moduły:
 - `js/logic/rewards.js` – skarbonka: saldo, nagrody, premie. Monety za naukę w `learning-coins.js`, raty za sprawdziany w `test-awards.js`.
 - `js/logic/rewards-store.js` – zapis/odczyt skarbonki w `localStorage` (`skarbonka-<dziecko>`), `recordRound`.
 - `js/logic/rewards-sync.js` – synchronizacja z GitHubem (`nauka-dane`).
+- `js/logic/game-time.js` – ocena rundy i minuty grania (sekcja „Czas nauki i minuty grania”); `activity-timer.js` – czas aktywnej nauki, zegar w `js/ui/study-clock.js`, kafelek i karta rodzica w `js/ui/game-time-view.js`.
 - `js/logic/upcoming.js` – podział na „Nadchodzące” i „Już za nami”, etykiety dni.
 - `js/ui/subject-view.js` – lista przedmiotów z podziałem na nadchodzące i zwiniętą listę starszych.
 - `js/ui/rewards-view.js` – pasek skarbonki, ramka po rundzie, ekran skarbonki dziecka.
@@ -95,7 +96,7 @@ Stan skarbonki (`localStorage`, klucz `skarbonka-<dziecko>`, ten sam kształt w 
 
 ```js
 { rewards: [{ id, name, price }], settingsAt,
-  activity: [{ day, at, kind: 'practice'|'test', correct, total, label, subjectId, focus, fast, topic, topicCount, pool }],
+  activity: [{ day, at, kind: 'practice'|'test', correct, total, label, subjectId, focus, fast, topic, topicCount, pool, activeSeconds?, grade?, stage? }], // trzy ostatnie: Natan, od wersji z minutami grania
   awards:   [{ at, day, subjectId, testDate, step, coins, label }],   // testDate od 14.12.2026
   bonuses:  [{ at, coins, reason }],
   requests: [{ at, rewardId, name, price }],
@@ -104,6 +105,16 @@ Stan skarbonki (`localStorage`, klucz `skarbonka-<dziecko>`, ten sam kształt w 
 ```
 
 Saldo liczy się zawsze od nowa z tych list (`walletOf`). Zmiana `RULES` działa na dni od `newRulesFrom`; przy kolejnej zmianie zasad trzeba zamrozić stare dni tak samo (przesunąć `newRulesFrom`, stare zasady do `LEGACY_RULES`), żeby nikt nie stracił monet.
+
+## Czas nauki i minuty grania (tylko Natan)
+
+Decyzja Michała z 31.12.2026. Osobny licznik – nie rusza monet. Włącza go `hasGameTime` w `CHILDREN` (`rewards.js`).
+
+- **Zegar w rundzie:** biegnie, gdy karta jest widoczna i od ostatniej interakcji minęło najwyżej 60 s; potem „pauza”. Czas od poprzedniej odpowiedzi do odpowiedzi `isFast` przepada. Sesja ma pole `activeSeconds` (obok `durationSeconds`).
+- **Ocena rundy:** 6 = 100%, 5 od 90%, 4 od 75%, 3 od 60%, 2 od 50%, niżej 1; `isFast` = błędna.
+- **Minuty (`GAME_TIME_RULES`):** czas aktywny × 3 × mnożnik (ocena 5–6: 1, 4: 0,75, 1–3: 0,5), suma dnia zaokrąglona w dół. Mniej niż 10 min nauki w dniu = 0. Limit pon–pt 90, sob–nd 120. Bez przenoszenia na następny dzień.
+- **Powtórki:** runda działu zaliczonego wcześniej tego samego dnia w tym samym etapie (od 80%) liczy się × 0,25. Etap I i II liczą się osobno (w monetach razem). Test, mieszanka i „błędy” zawsze w całości. Minimum 10 min liczy się z pełnego czasu.
+- Liczone z `activity` w skarbonce, więc **tylko z ukończonych rund** (przerwana nie daje minut), tak samo u dziecka i u rodzica. Wpis bez `activeSeconds` = 0 min.
 
 ## Zapis w GitHubie
 

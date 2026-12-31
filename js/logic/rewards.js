@@ -14,8 +14,9 @@ export { GENERAL_POOL, isFocusSubject, judgeRound, poolOf, roundTopicOf, summari
 export { RULES } from './reward-rules.js';
 export { settleAwards, testShares } from './test-awards.js';
 
+/** hasGameTime: zegar nauki, ocena rundy i minuty grania (game-time.js). */
 export const CHILDREN = {
-  natan: { name: 'Natan' },
+  natan: { name: 'Natan', hasGameTime: true },
   oliwia: { name: 'Oliwia' },
 };
 
@@ -44,10 +45,11 @@ export function emptyState(child) {
 
 /**
  * Dziecko zrobiło rundę. correct: dobre bez „na szybko”; fast: ile za szybkich; focus: patrz isFocusSubject;
- * topic: id działu albo 'mix' / 'test' / 'mistakes'; topicCount: ile działów ma przedmiot; pool: patrz poolOf. Zwraca nowy stan.
+ * topic: id działu albo 'mix' / 'test' / 'mistakes'; topicCount: ile działów ma przedmiot; pool: patrz poolOf;
+ * activeSeconds, grade i stage: czas aktywnej nauki, ocena i etap rundy ('pick' / 'write', brak w teście i „błędach”) – tylko u dziecka z hasGameTime. Zwraca nowy stan.
  */
-export function addActivity(state, { at, kind, correct, total, label, subjectId = null, focus = true, fast = 0, topic, topicCount, pool }) {
-  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label, subjectId, focus, fast, ...(topic ? { topic, topicCount } : {}), ...(pool ? { pool } : {}) };
+export function addActivity(state, { at, kind, correct, total, label, subjectId = null, focus = true, fast = 0, topic, topicCount, pool, activeSeconds, grade, stage }) {
+  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label, subjectId, focus, fast, ...(topic ? { topic, topicCount } : {}), ...(pool ? { pool } : {}), ...(activeSeconds === undefined ? {} : { activeSeconds, grade }), ...(stage ? { stage } : {}) };
   return { ...state, activity: [...state.activity, entry] };
 }
 

@@ -86,6 +86,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #93c5fd; outline-
 
 .quiz-header { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 12px; color: var(--muted); font-size: 0.95rem; }
 .quiz-header span { text-align: right; }
+.quiz-header .study-clock { margin-left: 8px; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
+.quiz-header .study-clock.is-paused { color: var(--warn); }
 .quiz-header progress { grid-column: 1 / -1; }
 progress { width: 100%; height: 10px; accent-color: var(--primary); }
 
@@ -178,6 +180,16 @@ tr.is-test td { background: var(--warn-bg); font-weight: 600; }
 .note h2 { font-size: 1.15rem; }
 .note ul { padding-left: 20px; }
 .note li { margin: 6px 0; }
+
+/* Minuty grania */
+.game-card { display: grid; gap: 4px; margin: 0 0 8px; padding: 12px 14px; border: 2px solid var(--primary); border-radius: var(--radius); background: var(--card); }
+.game-card p { margin: 0; }
+.game-title { font-size: 1.15rem; }
+.game-next { font-size: 0.9rem; font-weight: 600; color: var(--primary-dark); }
+.hero .grade { font-size: 1.2rem; font-weight: 700; color: var(--text); }
+.repeat-note { padding: 12px 14px; border: 2px solid var(--primary); border-radius: var(--radius); background: var(--card); text-align: center; }
+.game-summary { display: grid; gap: 8px; }
+.game-summary h3, .game-summary p { margin: 0; }
 
 /* Skarbonka */
 .wallet-bar { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 12px; width: 100%; margin: 4px 0 8px; padding: 10px 14px; border: 2px solid #fcd34d; border-radius: var(--radius); background: var(--warn-bg); text-align: left; }
