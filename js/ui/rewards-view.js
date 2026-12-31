@@ -64,6 +64,8 @@ function limitNote(wallet, round, today = new Date()) {
   const forWhat = round.pool === GENERAL_POOL ? 'za naukę' : 'za naukę do tego sprawdzianu';
   if (weekCoins >= RULES.weekMaxCoins) return `W tym tygodniu masz już wszystkie ${RULES.weekMaxCoins} monet ${forWhat}. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
   if (todayCoins >= RULES.dayMaxCoins) return `Dzisiejsze ${RULES.dayMaxCoins} monet ${forWhat} już masz. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
+  if (wallet.totalLimit === 'week') return `W tym tygodniu masz już wszystkie ${RULES.weekTotalMaxCoins} monet za naukę. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
+  if (wallet.totalLimit === 'day') return `Dzisiejsze ${RULES.dayTotalMaxCoins} monet za naukę już masz. Więcej dostaniesz za test na ${RULES.readyPercent}% przed sprawdzianem.`;
   return 'Ten dział masz już dziś zaliczony. Wybierz inny – każdy nowy dział to kolejne monety.';
 }
 

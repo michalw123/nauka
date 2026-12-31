@@ -2,7 +2,8 @@
  * Monety za naukę – za działy zaliczone dziś. Od RULES.newRulesFrom: ukończona runda z działu na topicMinPercent
  * daje dayMaxCoins / liczba działów przedmiotu; mieszanka albo test na topicMinPercent = wszystkie działy.
  * Pule: każdy przedmiot ze sprawdzianem w oknie ma własną pulę (dayMaxCoins dziennie, weekMaxCoins tygodniowo);
- * gdy dziś nie ma sprawdzianu w oknie – jedna pula ogólna. Wszystkie pule razem: dayTotalMaxCoins / weekTotalMaxCoins. Dzień sprzed newRulesFrom dostaje więcej
+ * gdy dziś nie ma sprawdzianu w oknie – jedna pula ogólna. Wszystkie pule razem od totalCapFrom:
+ * dayTotalMaxCoins / weekTotalMaxCoins. Dzień sprzed newRulesFrom dostaje więcej
  * z dwóch zasad (stare: LEGACY_RULES), więc zmiana zasad nikomu nie zabiera monet.
  * Wpis aktywności: { topic, topicCount, pool } – id działu albo 'mix' / 'test' / 'mistakes', liczba działów przedmiotu
  * i pula z chwili rundy (patrz poolOf; zapisana, żeby późniejsza zmiana kalendarza nie zmieniała zarobionych monet).
@@ -126,7 +127,7 @@ function dayClaims(rounds, isOldPaid, rules) {
 
 /**
  * Monety za naukę (od najstarszych): [{ day, pool, coins, reason, kind: 'day' }] – osobno dla każdej puli.
- * Limity: każda pula dayMaxCoins / weekMaxCoins, wszystkie pule razem dayTotalMaxCoins / weekTotalMaxCoins –
+ * Limity: każda pula dayMaxCoins / weekMaxCoins, wszystkie pule razem (od totalCapFrom) dayTotalMaxCoins / weekTotalMaxCoins –
  * przy limicie łącznym wygrywają działy zaliczone wcześniej tego dnia.
  */
 export function learningEarnings(activity, rules = RULES) {
@@ -138,11 +139,12 @@ export function learningEarnings(activity, rules = RULES) {
     const week = weekKey(day);
     const isOldDay = day < rules.newRulesFrom && isOldLearningDay(rounds);
     if (isOldDay) oldDays.set(week, (oldDays.get(week) ?? 0) + 1);
+    const hasTotalCap = day >= rules.totalCapFrom;
     const byPool = new Map();
     let dayTotal = 0;
     for (const claim of dayClaims(rounds, isOldDay && oldDays.get(week) <= LEGACY_RULES.weekMaxDays, rules)) {
-      const coins = Math.max(0, Math.min(claim.coins, rules.weekMaxCoins - (paid.get(`${week}|${claim.pool}`) ?? 0),
-        rules.dayTotalMaxCoins - dayTotal, rules.weekTotalMaxCoins - (paid.get(week) ?? 0)));
+      const totalLeft = hasTotalCap ? Math.min(rules.dayTotalMaxCoins - dayTotal, rules.weekTotalMaxCoins - (paid.get(week) ?? 0)) : Infinity;
+      const coins = Math.max(0, Math.min(claim.coins, rules.weekMaxCoins - (paid.get(`${week}|${claim.pool}`) ?? 0), totalLeft));
       add(`${week}|${claim.pool}`, coins);
       add(week, coins);
       dayTotal += coins;

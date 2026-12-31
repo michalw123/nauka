@@ -5,6 +5,7 @@ export const RULES = {
   fastAnswerMs: 1200, // szybsza odpowiedź z wyboru to klik bez czytania – nie liczy się jako dobra
   dayMaxCoins: 25, // komplet działów przedmiotu; każdy dział = dayMaxCoins / liczba działów
   weekMaxCoins: 125, // za naukę w jednej puli, tydzień pon–ndz
+  totalCapFrom: '2027-01-01', // limit łączny od tego dnia; dni wcześniejsze zostają, jak były, żeby nikomu nie ubyło monet
   dayTotalMaxCoins: 50, // za naukę ze wszystkich pul razem (decyzja Michała po 7e7aed1: 3+ sprawdziany w oknie dawały do ~555 tygodniowo)
   weekTotalMaxCoins: 250,
   testStepCoins: 30, // rata za sprawdzian…
