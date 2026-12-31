@@ -26,3 +26,8 @@ export function weekKey(day) {
   const sinceMonday = (toDate(day).getDay() + 6) % 7;
   return addDays(day, -sinceMonday);
 }
+
+/** Sobota albo niedziela. */
+export function isWeekend(day) {
+  return [0, 6].includes(toDate(day).getDay());
+}

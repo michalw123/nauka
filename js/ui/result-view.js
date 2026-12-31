@@ -19,13 +19,20 @@ function mistakeItem(answer, question) {
   ]);
 }
 
+/** Ocena liczy się bez odpowiedzi klikniętych za szybko, więc bywa niższa niż procent wyżej – wtedy mówimy dlaczego. */
+function gradeLine(grade, fastCount) {
+  const note = fastCount > 0 ? ` (za szybko kliknięte: ${fastCount} – liczą się jako błędne)` : '';
+  return el('p', { class: 'grade', text: `Ocena: ${grade}${note}` });
+}
+
 /**
  * Podsumowanie rundy.
- * props: { session, questionsById, onAgain(), onHome(), extra? } – extra: np. ramka z monetami
+ * props: { session, questionsById, onAgain(), onHome(), extra?, grade? } – extra: np. ramka z monetami; grade: ocena szkolna
  */
 export function showResult(root, props) {
-  const { session, questionsById, onAgain, onHome, extra } = props;
+  const { session, questionsById, onAgain, onHome, extra, grade } = props;
   const score = scoreSession(session);
+  const fastCount = session.answers.filter((answer) => answer.isFast).length;
   const wrong = session.answers.filter((answer) => !answer.isCorrect);
   const mistakes = el('section', {}, [
     el('h2', { text: 'Do poprawy' }),
@@ -36,6 +43,7 @@ export function showResult(root, props) {
     el('header', { class: 'hero' }, [
       el('h1', { text: session.mode === 'test' ? 'Wynik testu' : 'Koniec rundy' }),
       el('p', { class: 'score', text: `${score.correct} / ${score.total}  (${score.percent}%)` }),
+      ...(grade ? [gradeLine(grade, fastCount)] : []),
       el('p', { text: messageFor(score.percent) }),
       el('p', { class: 'muted', text: `Czas: ${formatDuration(session.durationSeconds)}` }),
     ]),

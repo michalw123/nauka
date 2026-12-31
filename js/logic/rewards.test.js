@@ -174,6 +174,16 @@ describe('rewards', () => {
     assert.equal(loadRewards(storage, 'oliwia').activity.length, 0);
   });
 
+  it('saves study time and grade with the round and pays the same coins as without them', () => {
+    const base = { kind: 'practice', correct: 10, total: 10, label: 'x', subjectId: 'muldiv', topic: 'mix', topicCount: 5 };
+    const storage = makeStorage();
+    const plain = recordRound(makeStorage(), 'natan', base, at('2026-12-15'), TWO_TESTS);
+    const timed = recordRound(storage, 'natan', { ...base, activeSeconds: 240, grade: 6 }, at('2026-12-15'), TWO_TESTS);
+    assert.equal(timed.gained, plain.gained);
+    const [entry] = loadRewards(storage, 'natan').activity;
+    assert.deepEqual([entry.activeSeconds, entry.grade], [240, 6]);
+  });
+
   it('strips old price notes from saved reward names', () => {
     const storage = makeStorage();
     storage.setItem('skarbonka-natan', JSON.stringify({ rewards: [{ id: 'fortnite', name: '🎮 Karnet Fortnite (ok. 50 zł)', price: 500 }] }));
