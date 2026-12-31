@@ -46,10 +46,10 @@ export function emptyState(child) {
 /**
  * Dziecko zrobiło rundę. correct: dobre bez „na szybko”; fast: ile za szybkich; focus: patrz isFocusSubject;
  * topic: id działu albo 'mix' / 'test' / 'mistakes'; topicCount: ile działów ma przedmiot; pool: patrz poolOf;
- * activeSeconds i grade: czas aktywnej nauki i ocena rundy – tylko u dziecka z hasGameTime. Zwraca nowy stan.
+ * activeSeconds, grade i stage: czas aktywnej nauki, ocena i etap rundy ('pick' / 'write', brak w teście i „błędach”) – tylko u dziecka z hasGameTime. Zwraca nowy stan.
  */
-export function addActivity(state, { at, kind, correct, total, label, subjectId = null, focus = true, fast = 0, topic, topicCount, pool, activeSeconds, grade }) {
-  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label, subjectId, focus, fast, ...(topic ? { topic, topicCount } : {}), ...(pool ? { pool } : {}), ...(activeSeconds === undefined ? {} : { activeSeconds, grade }) };
+export function addActivity(state, { at, kind, correct, total, label, subjectId = null, focus = true, fast = 0, topic, topicCount, pool, activeSeconds, grade, stage }) {
+  const entry = { day: dayKey(at), at: at.toISOString(), kind, correct, total, label, subjectId, focus, fast, ...(topic ? { topic, topicCount } : {}), ...(pool ? { pool } : {}), ...(activeSeconds === undefined ? {} : { activeSeconds, grade }), ...(stage ? { stage } : {}) };
   return { ...state, activity: [...state.activity, entry] };
 }
 

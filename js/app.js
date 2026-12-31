@@ -58,7 +58,7 @@ function rewardRound(subject, session, grade) {
     subjectId: subject.id,
     topic: roundTopicOf(session),
     topicCount: subject.topics.length,
-    ...(grade === null ? {} : { activeSeconds: session.activeSeconds, grade }),
+    ...(grade === null ? {} : { activeSeconds: session.activeSeconds, grade, stage: session.stage }),
   };
   try {
     const result = recordRound(storage, child, round);
@@ -81,11 +81,11 @@ function pickQuestions(subject, mode, topic, stage, lastResults) {
   return buildPracticeSession(filterByStage(subject.questions, stage), topic, lastResults);
 }
 
-/** Czy to powtórka działu już dziś zaliczonego (mniej minut grania). Sprawdzać przed zapisaniem rundy. */
+/** Czy to powtórka działu już dziś zaliczonego w tym etapie (mniej minut grania). Sprawdzać przed zapisaniem rundy. */
 function isRepeatToday(subject, session) {
   const today = dayKey(new Date());
   const earlier = loadRewards(storage, child).activity.filter((entry) => entry.day === today);
-  return isRepeatRound(earlier, { subjectId: subject.id, topic: roundTopicOf(session) });
+  return isRepeatRound(earlier, { subjectId: subject.id, topic: roundTopicOf(session), stage: session.stage });
 }
 
 function finishSession(subject, session, questionsById, onAgain) {

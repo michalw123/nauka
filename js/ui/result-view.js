@@ -3,7 +3,7 @@ import { el, formatDuration, show } from './dom.js';
 
 const GREAT_PERCENT = 90;
 const GOOD_PERCENT = 70;
-const REPEAT_NOTE = 'Ten dział masz już dziś zaliczony – za powtórkę mniej minut. Najwięcej dostaniesz za to, co jeszcze sprawia trudność, i za test.';
+const REPEAT_NOTE = 'Ten dział masz już dziś zaliczony w tym etapie – za powtórkę mniej minut. Najwięcej dostaniesz za to, co jeszcze sprawia trudność, i za test.';
 
 function messageFor(percent) {
   if (percent >= GREAT_PERCENT) return '🏆 Super! Świetna robota!';

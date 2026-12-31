@@ -115,6 +115,14 @@ describe('repeating a topic passed today', () => {
     assert.equal(gameTimeOf([...activity].reverse(), THURSDAY).earnedMinutes, 42);
   });
 
+  it('counts writing in full after passing the topic by picking, then a quarter for repeats of each stage', () => {
+    const stages = ['pick', 'write', 'write', 'pick'];
+    const activity = dayOfRounds(THURSDAY, stages.map(() => ['mul', 5, 10])).map((entry, index) => ({ ...entry, stage: stages[index] }));
+    const result = gameTimeOf(activity, THURSDAY);
+    assert.deepEqual(result.rounds.map((item) => item.isRepeat), [false, false, true, true]);
+    assert.equal(result.earnedMinutes, 37); // 15 + 15 + 3,75 + 3,75
+  });
+
   it('passes a topic from 80% and only in its own subject', () => {
     const earlier = dayOfRounds(THURSDAY, [['mul', 5, 8], ['div', 5, 7]]);
     assert.equal(isRepeatRound(earlier, { subjectId: 'muldiv', topic: 'mul' }), true);

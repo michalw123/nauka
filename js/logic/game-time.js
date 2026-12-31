@@ -1,6 +1,6 @@
 /**
  * Minuty grania za naukę (decyzja Michała z 31.12.2026) – osobny licznik, nie rusza monet.
- * Liczone z ukończonych rund w skarbonce (state.activity): { day, at, subjectId, topic, correct, total, activeSeconds? }.
+ * Liczone z ukończonych rund w skarbonce (state.activity): { day, at, subjectId, topic, stage?, correct, total, activeSeconds? }.
  * Minuty z dnia przepadają o północy, więc każdy dzień liczy się sam.
  */
 import { MISTAKES } from './build-session.js';
@@ -32,10 +32,13 @@ function percentOf(correct, total) {
   return total === 0 ? 0 : Math.round((correct / total) * 100);
 }
 
-/** Czy runda jest powtórką działu zaliczonego (jak w monetach: topicMinPercent) we wcześniejszych rundach tego samego dnia. */
-export function isRepeatRound(earlierRounds, { subjectId, topic }) {
+/**
+ * Czy runda jest powtórką działu zaliczonego (topicMinPercent) we wcześniejszych rundach tego samego dnia.
+ * Inaczej niż w monetach etap I (wybieram) i etap II (wpisuję) liczą się osobno, żeby wpisywanie się opłacało.
+ */
+export function isRepeatRound(earlierRounds, { subjectId, topic, stage }) {
   if (!topic || NOT_SINGLE_TOPICS.includes(topic)) return false;
-  return earlierRounds.some((entry) => entry.subjectId === subjectId && entry.topic === topic
+  return earlierRounds.some((entry) => entry.subjectId === subjectId && entry.topic === topic && entry.stage === stage
     && percentOf(entry.correct, entry.total) >= RULES.topicMinPercent);
 }
 
