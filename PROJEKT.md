@@ -96,7 +96,7 @@ Stan skarbonki (`localStorage`, klucz `skarbonka-<dziecko>`, ten sam kształt w 
 
 ```js
 { rewards: [{ id, name, price }], settingsAt,
-  activity: [{ day, at, kind: 'practice'|'test', correct, total, label, subjectId, focus, fast, topic, topicCount, pool, activeSeconds?, grade? }], // dwa ostatnie: Natan, od wersji z minutami grania
+  activity: [{ day, at, kind: 'practice'|'test', correct, total, label, subjectId, focus, fast, topic, topicCount, pool, activeSeconds?, grade?, stage? }], // trzy ostatnie: Natan, od wersji z minutami grania
   awards:   [{ at, day, subjectId, testDate, step, coins, label }],   // testDate od 14.12.2026
   bonuses:  [{ at, coins, reason }],
   requests: [{ at, rewardId, name, price }],
@@ -113,6 +113,7 @@ Decyzja Michała z 31.12.2026. Osobny licznik – nie rusza monet. Włącza go `
 - **Zegar w rundzie:** biegnie, gdy karta jest widoczna i od ostatniej interakcji minęło najwyżej 60 s; potem „pauza”. Czas od poprzedniej odpowiedzi do odpowiedzi `isFast` przepada. Sesja ma pole `activeSeconds` (obok `durationSeconds`).
 - **Ocena rundy:** 6 = 100%, 5 od 90%, 4 od 75%, 3 od 60%, 2 od 50%, niżej 1; `isFast` = błędna.
 - **Minuty (`GAME_TIME_RULES`):** czas aktywny × 3 × mnożnik (ocena 5–6: 1, 4: 0,75, 1–3: 0,5), suma dnia zaokrąglona w dół. Mniej niż 10 min nauki w dniu = 0. Limit pon–pt 90, sob–nd 120. Bez przenoszenia na następny dzień.
+- **Powtórki:** runda działu zaliczonego wcześniej tego samego dnia w tym samym etapie (od 80%) liczy się × 0,25. Etap I i II liczą się osobno (w monetach razem). Test, mieszanka i „błędy” zawsze w całości. Minimum 10 min liczy się z pełnego czasu.
 - Liczone z `activity` w skarbonce, więc **tylko z ukończonych rund** (przerwana nie daje minut), tak samo u dziecka i u rodzica. Wpis bez `activeSeconds` = 0 min.
 
 ## Zapis w GitHubie

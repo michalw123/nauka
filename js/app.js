@@ -7,9 +7,10 @@ import {
   filterByStage,
   pickMistakes,
 } from './logic/build-session.js';
-import { gradeOf } from './logic/game-time.js';
+import { dayKey } from './logic/days.js';
+import { gradeOf, isRepeatRound } from './logic/game-time.js';
 import { CHILDREN, RULES, roundTopicOf } from './logic/rewards.js';
-import { recordRound, subjectCoins } from './logic/rewards-store.js';
+import { loadRewards, recordRound, subjectCoins } from './logic/rewards-store.js';
 import { syncChild } from './logic/rewards-sync.js';
 import { loadSessions, saveSession } from './logic/session-store.js';
 import { lastRoundByTopic, sessionsOfSubject, summarizeSessions } from './logic/stats.js';
@@ -57,7 +58,7 @@ function rewardRound(subject, session, grade) {
     subjectId: subject.id,
     topic: roundTopicOf(session),
     topicCount: subject.topics.length,
-    ...(grade === null ? {} : { activeSeconds: session.activeSeconds, grade }),
+    ...(grade === null ? {} : { activeSeconds: session.activeSeconds, grade, stage: session.stage }),
   };
   try {
     const result = recordRound(storage, child, round);
@@ -80,13 +81,22 @@ function pickQuestions(subject, mode, topic, stage, lastResults) {
   return buildPracticeSession(filterByStage(subject.questions, stage), topic, lastResults);
 }
 
+/** Czy to powtórka działu już dziś zaliczonego w tym etapie (mniej minut grania). Sprawdzać przed zapisaniem rundy. */
+function isRepeatToday(subject, session) {
+  const today = dayKey(new Date());
+  const earlier = loadRewards(storage, child).activity.filter((entry) => entry.day === today);
+  return isRepeatRound(earlier, { subjectId: subject.id, topic: roundTopicOf(session), stage: session.stage });
+}
+
 function finishSession(subject, session, questionsById, onAgain) {
   const { correct, total } = countAnswers(session);
   const grade = CHILDREN[child]?.hasGameTime ? gradeOf(correct, total) : null;
+  const isRepeat = grade !== null && isRepeatToday(subject, session);
   showResult(root, {
     session,
     questionsById,
     grade,
+    isRepeat,
     extra: rewardRound(subject, session, grade),
     onAgain,
     onHome: () => goHome(subject),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { gameTimeDays, gameTimeOf, gradeOf } from './game-time.js';
+import { gameTimeDays, gameTimeOf, gradeOf, isRepeatRound } from './game-time.js';
 
 const THURSDAY = '2026-12-31';
 const FRIDAY = '2027-01-01';
@@ -11,7 +11,7 @@ const SUNDAY = '2027-01-03';
 const CORRECT_FOR_GRADE = { 6: 20, 5: 19, 4: 16, 3: 13, 2: 10, 1: 5 };
 
 function round(day, minutes, grade) {
-  return { day, correct: CORRECT_FOR_GRADE[grade], total: 20, activeSeconds: minutes * 60 };
+  return { day, at: `${day}T15:00:00.000Z`, correct: CORRECT_FOR_GRADE[grade], total: 20, activeSeconds: minutes * 60 };
 }
 
 describe('gradeOf', () => {
@@ -46,7 +46,7 @@ describe('gameTimeOf', () => {
   });
 
   it('rounds down once, after adding the rounds', () => {
-    const half = { day: THURSDAY, correct: 13, total: 20, activeSeconds: 420 }; // 7 min × 3 × 0,5 = 10,5
+    const half = { day: THURSDAY, at: `${THURSDAY}T15:00:00.000Z`, correct: 13, total: 20, activeSeconds: 420 }; // 7 min × 3 × 0,5 = 10,5
     assert.equal(gameTimeOf([half, half], THURSDAY).earnedMinutes, 21);
   });
 
@@ -70,6 +70,64 @@ describe('gameTimeOf', () => {
   it('says how much study is left to the limit', () => {
     assert.equal(gameTimeOf([round(THURSDAY, 17, 5)], THURSDAY).studyLeftToCap, 13);
     assert.equal(gameTimeOf([], THURSDAY).studyLeftToCap, 30);
+  });
+});
+
+/** Kolejne rundy dnia co 5 minut: [dział, minuty, dobre, wszystkie]. */
+function dayOfRounds(day, rounds) {
+  return rounds.map(([topic, minutes, correct, total = 10], index) => ({
+    day, at: `${day}T15:${String(index * 5).padStart(2, '0')}:00.000Z`, subjectId: 'muldiv', topic, correct, total, activeSeconds: minutes * 60,
+  }));
+}
+
+describe('repeating a topic passed today', () => {
+  const MIXED_DAY = [['mul', 5, 10], ['div', 5, 6], ['div', 5, 7], ['div', 5, 9], ['test', 10, 19, 20]];
+  const earned = (rounds, day = THURSDAY) => gameTimeOf(dayOfRounds(day, rounds), day).earnedMinutes;
+
+  it('gives 33 minutes for six perfect 5-minute rounds of the same topic', () => {
+    assert.equal(earned(Array.from({ length: 6 }, () => ['mul', 5, 10])), 33);
+  });
+
+  it('counts rounds in full until the topic is passed: 75 minutes', () => {
+    assert.equal(earned(MIXED_DAY), 75);
+  });
+
+  it('adds only a quarter for repeats after passing: 82 minutes', () => {
+    assert.equal(earned([...MIXED_DAY, ['div', 5, 10], ['div', 5, 10]]), 82);
+  });
+
+  it('counts the first round in full when the topic was passed yesterday', () => {
+    const activity = [...dayOfRounds(THURSDAY, [['mul', 10, 10]]), ...dayOfRounds(FRIDAY, [['mul', 10, 10]])];
+    assert.equal(gameTimeOf(activity, FRIDAY).earnedMinutes, 30);
+  });
+
+  it('always counts tests, mixed rounds and mistakes in full', () => {
+    for (const topic of ['test', 'mix', 'mistakes']) assert.equal(earned([[topic, 5, 10], [topic, 5, 10]]), 30, topic);
+  });
+
+  it('counts the 10-minute minimum from the full time', () => {
+    const result = gameTimeOf(dayOfRounds(THURSDAY, [['mul', 5, 10], ['mul', 5, 10]]), THURSDAY);
+    assert.deepEqual([result.activeMinutes, result.earnedMinutes], [10, 18]);
+  });
+
+  it('uses the order of rounds in time, not in the list', () => {
+    const activity = dayOfRounds(THURSDAY, [['mul', 20, 6], ['mul', 4, 10]]);
+    assert.equal(gameTimeOf([...activity].reverse(), THURSDAY).earnedMinutes, 42);
+  });
+
+  it('counts writing in full after passing the topic by picking, then a quarter for repeats of each stage', () => {
+    const stages = ['pick', 'write', 'write', 'pick'];
+    const activity = dayOfRounds(THURSDAY, stages.map(() => ['mul', 5, 10])).map((entry, index) => ({ ...entry, stage: stages[index] }));
+    const result = gameTimeOf(activity, THURSDAY);
+    assert.deepEqual(result.rounds.map((item) => item.isRepeat), [false, false, true, true]);
+    assert.equal(result.earnedMinutes, 37); // 15 + 15 + 3,75 + 3,75
+  });
+
+  it('passes a topic from 80% and only in its own subject', () => {
+    const earlier = dayOfRounds(THURSDAY, [['mul', 5, 8], ['div', 5, 7]]);
+    assert.equal(isRepeatRound(earlier, { subjectId: 'muldiv', topic: 'mul' }), true);
+    assert.equal(isRepeatRound(earlier, { subjectId: 'muldiv', topic: 'div' }), false);
+    assert.equal(isRepeatRound(earlier, { subjectId: 'math', topic: 'mul' }), false);
   });
 });
 
