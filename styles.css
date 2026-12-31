@@ -187,6 +187,7 @@ tr.is-test td { background: var(--warn-bg); font-weight: 600; }
 .game-title { font-size: 1.15rem; }
 .game-next { font-size: 0.9rem; font-weight: 600; color: var(--primary-dark); }
 .hero .grade { font-size: 1.2rem; font-weight: 700; color: var(--text); }
+.repeat-note { padding: 12px 14px; border: 2px solid var(--primary); border-radius: var(--radius); background: var(--card); text-align: center; }
 .game-summary { display: grid; gap: 8px; }
 .game-summary h3, .game-summary p { margin: 0; }
 

@@ -1,5 +1,5 @@
 import { dayKey } from '../logic/days.js';
-import { gameTimeDays, gameTimeOf } from '../logic/game-time.js';
+import { GAME_TIME_RULES, gameTimeDays, gameTimeOf } from '../logic/game-time.js';
 import { loadRewards } from '../logic/rewards-store.js';
 import { CHANGE_EVENT } from '../logic/rewards-sync.js';
 import { el } from './dom.js';
@@ -7,9 +7,16 @@ import { formatDay } from './rewards-view.js';
 
 const TABLE_DAYS = 7;
 const GRADE_FORMAT = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+const SHARE_FORMAT = new Intl.NumberFormat('pl-PL');
 
 function gradeText(averageGrade) {
   return averageGrade === null ? '–' : GRADE_FORMAT.format(averageGrade);
+}
+
+/** Ile rund dnia było powtórkami już zaliczonego działu (liczą się w części). */
+function repeatsText(rounds) {
+  const count = rounds.filter((round) => round.isRepeat).length;
+  return count === 0 ? '–' : `${count} × ${SHARE_FORMAT.format(GAME_TIME_RULES.repeatShare)}`;
 }
 
 function nextStepText(time) {
@@ -40,10 +47,11 @@ export function gameTimeCard(storage, child) {
 export function gameTimeSummary(activity, today = new Date()) {
   const days = gameTimeDays(activity, dayKey(today), TABLE_DAYS);
   const [now] = days;
-  const head = el('tr', {}, ['Dzień', 'Nauka', 'Ocena', 'Gra'].map((text) => el('th', { text })));
+  const head = el('tr', {}, ['Dzień', 'Nauka', 'Powtórki', 'Ocena', 'Gra'].map((text) => el('th', { text })));
   const rows = days.map((item) => el('tr', {}, [
     el('td', { text: formatDay(item.day) }),
     el('td', { text: `${item.activeMinutes} min` }),
+    el('td', { text: repeatsText(item.rounds) }),
     el('td', { text: gradeText(item.averageGrade) }),
     el('td', { text: `${item.earnedMinutes} min` }),
   ]));
