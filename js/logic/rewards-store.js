@@ -43,7 +43,7 @@ export function loadWallet(storage, child, today = new Date()) {
 }
 
 /**
- * Zapisuje ukończoną rundę. round: { kind: 'practice' | 'test', correct, total, label, subjectId, topic, topicCount, fast? }.
+ * Zapisuje ukończoną rundę. round: { kind: 'practice' | 'test', correct, total, label, subjectId, topic, topicCount, fast?, activeSeconds?, grade? }.
  * Przy rundzie zapisuje pulę nauki z tej chwili (poolOf). Zwraca { gained, wallet, round: { counts, percent, reason, fast, pool } }.
  */
 export function recordRound(storage, child, round, at = new Date(), calendar = calendarOf(child, storage)) {

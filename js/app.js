@@ -7,7 +7,8 @@ import {
   filterByStage,
   pickMistakes,
 } from './logic/build-session.js';
-import { RULES, roundTopicOf } from './logic/rewards.js';
+import { gradeOf } from './logic/game-time.js';
+import { CHILDREN, RULES, roundTopicOf } from './logic/rewards.js';
 import { recordRound, subjectCoins } from './logic/rewards-store.js';
 import { syncChild } from './logic/rewards-sync.js';
 import { loadSessions, saveSession } from './logic/session-store.js';
@@ -18,6 +19,7 @@ import { showParent } from './ui/parent-view.js';
 import { showQuiz } from './ui/quiz-view.js';
 import { showResult } from './ui/result-view.js';
 import { openRewards, roundRewardBox, walletBar } from './ui/rewards-view.js';
+import { startStudyClock } from './ui/study-clock.js';
 import { showSubjects } from './ui/subject-view.js';
 
 const MILLISECONDS_IN_SECOND = 1000;
@@ -34,14 +36,29 @@ function topBar(onBack) {
   return child ? walletBar(storage, child, () => openRewards(root, storage, child, onBack)) : null;
 }
 
-/** Zapisuje ukończoną rundę w skarbonce; zwraca ramkę z monetami albo null. */
-function rewardRound(subject, session) {
+/** Wynik rundy do monet i oceny: odpowiedzi „na szybko” nie liczą się jako dobre. */
+function countAnswers(session) {
+  return {
+    correct: session.answers.filter((answer) => answer.isCorrect && !answer.isFast).length,
+    fast: session.answers.filter((answer) => answer.isFast).length,
+    total: session.answers.length,
+  };
+}
+
+/** Zapisuje ukończoną rundę w skarbonce (grade: ocena albo null, gdy dziecko nie ma minut grania); zwraca ramkę z monetami albo null. */
+function rewardRound(subject, session, grade) {
   if (!child) return null;
-  const fast = session.answers.filter((answer) => answer.isFast).length;
-  const correct = session.answers.filter((answer) => answer.isCorrect && !answer.isFast).length;
   const isFullTest = session.answers.length >= session.plannedCount;
   const kind = session.mode === 'test' && isFullTest ? 'test' : 'practice';
-  const round = { kind, correct, fast, total: session.answers.length, label: subject.label, subjectId: subject.id, topic: roundTopicOf(session), topicCount: subject.topics.length };
+  const round = {
+    kind,
+    ...countAnswers(session),
+    label: subject.label,
+    subjectId: subject.id,
+    topic: roundTopicOf(session),
+    topicCount: subject.topics.length,
+    ...(grade === null ? {} : { activeSeconds: session.activeSeconds, grade }),
+  };
   try {
     const result = recordRound(storage, child, round);
     syncChild(storage, child);
@@ -63,6 +80,19 @@ function pickQuestions(subject, mode, topic, stage, lastResults) {
   return buildPracticeSession(filterByStage(subject.questions, stage), topic, lastResults);
 }
 
+function finishSession(subject, session, questionsById, onAgain) {
+  const { correct, total } = countAnswers(session);
+  const grade = CHILDREN[child]?.hasGameTime ? gradeOf(correct, total) : null;
+  showResult(root, {
+    session,
+    questionsById,
+    grade,
+    extra: rewardRound(subject, session, grade),
+    onAgain,
+    onHome: () => goHome(subject),
+  });
+}
+
 function startSession(subject, mode, topic) {
   const { lastResults } = summarizeSessions(loadSubjectSessions(subject));
   const isStaged = mode === 'practice' && topic !== MISTAKES;
@@ -81,21 +111,24 @@ function startSession(subject, mode, topic) {
     plannedCount: questions.length,
     answers: [],
   };
+  const clock = CHILDREN[child]?.hasGameTime ? startStudyClock() : null;
 
   const handleAnswer = (question, given, isCorrect, hasUsedHint, elapsedMs) => {
     // Odpowiedź z wyboru kliknięta szybciej, niż da się przeczytać pytanie, nie liczy się do monet.
     const isFast = question.type === 'choice' && elapsedMs < RULES.fastAnswerMs;
     session.answers.push({ questionId: question.id, topic: question.topic, isCorrect, given, hasUsedHint, isFast });
     session.durationSeconds = Math.round((Date.now() - startedAtMs) / MILLISECONDS_IN_SECOND);
+    if (clock) session.activeSeconds = clock.answer(isFast);
     saveSession(storage, session);
   };
-  const handleFinish = () => showResult(root, {
-    session,
-    questionsById,
-    extra: rewardRound(subject, session),
-    onAgain: () => startSession(subject, mode, topic),
-    onHome: () => goHome(subject),
-  });
+  const handleFinish = () => {
+    clock?.stop();
+    finishSession(subject, session, questionsById, () => startSession(subject, mode, topic));
+  };
+  const handleQuit = () => {
+    clock?.stop();
+    goHome(subject);
+  };
 
   showQuiz(root, {
     title: mode === 'test' ? 'Test' : 'Ćwiczenia',
@@ -103,7 +136,8 @@ function startSession(subject, mode, topic) {
     hasFeedback: mode === 'practice',
     onAnswer: handleAnswer,
     onFinish: handleFinish,
-    onQuit: () => goHome(subject),
+    onQuit: handleQuit,
+    clock: clock?.node,
   });
 }
 

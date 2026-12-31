@@ -36,11 +36,11 @@ function feedbackPanel(question, given, result, onNext) {
 /**
  * Przebieg rundy pytań.
  * props: { title, questions, hasFeedback, onAnswer(question, given, isCorrect, hasUsedHint, elapsedMs),
- *          onFinish(), onQuit() }
+ *          onFinish(), onQuit(), clock? } – clock: element zegara nauki w nagłówku.
  * hasFeedback: true w ćwiczeniach (przycisk podpowiedzi i wyjaśnienie po pytaniu), false w teście.
  */
 export function showQuiz(root, props) {
-  const { title, questions, hasFeedback, onAnswer, onFinish, onQuit } = props;
+  const { title, questions, hasFeedback, onAnswer, onFinish, onQuit, clock } = props;
   let index = 0;
   let hasUsedHint = false;
   let shownAtMs = Date.now();
@@ -49,7 +49,7 @@ export function showQuiz(root, props) {
     const progress = el('progress', { max: String(questions.length), value: String(index) });
     return el('header', { class: 'quiz-header' }, [
       el('button', { class: 'link', text: '← Zakończ', onClick: onQuit }),
-      el('span', { text: `${title} • ${index + 1} / ${questions.length}` }),
+      el('span', {}, [`${title} • ${index + 1} / ${questions.length}`, ...(clock ? [' ', clock] : [])]),
       progress,
     ]);
   }
